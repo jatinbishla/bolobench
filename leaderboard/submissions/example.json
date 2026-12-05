@@ -1,0 +1,5 @@
+{
+  "name": "example-model",
+  "type": "http",
+  "endpoint": "https://example.org/asr"
+}

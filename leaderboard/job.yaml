@@ -1,0 +1,30 @@
+# GKE Autopilot batch Job that scores one submission. Render with python -m serve.render leaderboard/job.yaml
+# --set SUBMISSION=gs://.../my.json. Runs on CPU by default (http submissions only call out to the submitter's endpoint);
+# for 'faster_whisper' submissions add the L4 nodeSelector and nvidia.com/gpu limit as in serve/k8s/deployment.yaml.
+# Egress should be restricted by a NetworkPolicy / Cloud NAT rule to public internet only (see scorer SSRF note).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: bolobench-score-
+  namespace: bolobench
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  activeDeadlineSeconds: 7200
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: bolobench-serve
+      containers:
+        - name: scorer
+          image: ${IMAGE}
+          command: ["sh", "-c"]
+          args:
+            - >
+              gcloud storage cp ${SUBMISSION} /tmp/submission.json &&
+              python -m leaderboard.scorer --submission /tmp/submission.json
+              --manifest /data/manifests/manifest.jsonl --out /results &&
+              python -m bench.load_bq --results-dir /results --execute
+          resources:
+            requests: {cpu: "2", memory: 4Gi, ephemeral-storage: 10Gi}
+            limits: {cpu: "2", memory: 4Gi, ephemeral-storage: 10Gi}
