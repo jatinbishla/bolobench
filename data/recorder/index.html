@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoloBench recorder</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  #prompt { font-size: 1.8rem; line-height: 1.4; padding: 1.2rem; border: 1px solid #ccc; border-radius: 8px; min-height: 5rem; }
+  textarea { width: 100%; font-size: 1.1rem; margin-top: .8rem; padding: .5rem; box-sizing: border-box; }
+  button { font-size: 1rem; padding: .6rem 1.1rem; margin: .8rem .5rem 0 0; cursor: pointer; }
+  #rec.on { background: #c62828; color: #fff; }
+  #meta { color: #555; margin: .5rem 0; }
+  #msg { margin-top: .8rem; min-height: 1.4rem; }
+  .done { color: #2e7d32; }
+</style>
+</head>
+<body>
+<h1>BoloBench recorder</h1>
+<p>Read the sentence aloud naturally. Say the English words as you would in real life. Audio stays on this computer.</p>
+<div id="meta"></div>
+<div id="prompt">Loading...</div>
+<label for="text">Reference text (edit it if you said something different):</label>
+<textarea id="text" rows="2"></textarea>
+<div>
+  <button id="prev">Previous</button>
+  <button id="rec">Record</button>
+  <button id="play" disabled>Play back</button>
+  <button id="save" disabled>Save</button>
+  <button id="next">Next unrecorded</button>
+</div>
+<div id="msg"></div>
+<script>
+let prompts = [], recorded = new Set(), i = 0, speaker = "", recorder = null, chunks = [], blob = null;
+const $ = id => document.getElementById(id);
+
+function show() {
+  const p = prompts[i];
+  $("prompt").textContent = p.text;
+  $("prompt").className = recorded.has(p.id) ? "done" : "";
+  $("text").value = p.text;
+  $("meta").textContent = `Prompt ${i + 1} of ${prompts.length}  |  recorded ${recorded.size}  |  speaker ${speaker}`;
+  blob = null; $("play").disabled = true; $("save").disabled = true;
+}
+async function init() {
+  const r = await (await fetch("/api/prompts")).json();
+  prompts = r.prompts; speaker = r.speaker; recorded = new Set(r.recorded);
+  const first = prompts.findIndex(p => !recorded.has(p.id));
+  i = first >= 0 ? first : 0; show();
+}
+$("rec").onclick = async () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false } });
+  chunks = []; recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    blob = new Blob(chunks, { type: recorder.mimeType });
+    $("rec").textContent = "Record"; $("rec").className = "";
+    $("play").disabled = false; $("save").disabled = false; $("msg").textContent = "Recorded. Play back, then Save.";
+  };
+  recorder.start(); $("rec").textContent = "Stop"; $("rec").className = "on"; $("msg").textContent = "Recording...";
+};
+$("play").onclick = () => { if (blob) new Audio(URL.createObjectURL(blob)).play(); };
+$("save").onclick = async () => {
+  const p = prompts[i];
+  const res = await fetch(`/api/save?id=${encodeURIComponent(p.id)}&text=${encodeURIComponent($("text").value)}`, { method: "POST", body: blob });
+  const j = await res.json();
+  if (j.ok) { recorded.add(p.id); $("msg").textContent = `Saved ${p.id} (${j.duration_s.toFixed(1)} s).`; next(); }
+  else { $("msg").textContent = "Error: " + j.error; }
+};
+function next() {
+  for (let k = 1; k <= prompts.length; k++) {
+    const idx = (i + k) % prompts.length;
+    if (!recorded.has(prompts[idx].id)) { i = idx; return show(); }
+  }
+  $("msg").textContent = "All prompts recorded."; show();
+}
+$("next").onclick = next;
+$("prev").onclick = () => { i = (i - 1 + prompts.length) % prompts.length; show(); };
+init();
+</script>
+</body>
+</html>

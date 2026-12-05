@@ -1,0 +1,178 @@
+# One prompt per line. Optional entities after a pipe, separated by semicolons: text | Entity1; Entity2
+# Mix of Devanagari with English words in Latin script, fully romanised Hinglish, numbers, names and switch points.
+# Written for this project; no real people, accounts or numbers.
+कल मेरी meeting सुबह दस बजे है
+main kal office जाऊंगा लेकिन ten minutes late हो सकता हूँ
+आपका order आज शाम तक deliver हो जाएगा
+please मुझे अपना account number बता दीजिए
+mujhe lagta hai ye plan thoda expensive hai
+क्या आप मुझे call back कर सकते हैं
+Rohit ne bola ki project ka deadline next week hai | Rohit
+मेरा phone number नौ आठ सात छह पांच चार तीन दो एक शून्य है
+aapka bill teen sau pachas rupaye ka hai | 350
+ये app बहुत slow चल रहा है, कुछ fix करो
+मैंने कल रात ही payment कर दिया था
+tum kab tak reach karoge, traffic bahut hai
+Priya का address मुझे WhatsApp पर भेज दो | Priya
+refund आने में सात से दस working days लगेंगे
+main abhi ghar pe hoon, thodi der mein call karta hoon
+मुझे ये समझ नहीं आ रहा कि error कहाँ आ रहा है
+हमारी team अगले महीने की पंद्रह तारीख को Bangalore जा रही है | Bangalore
+kya aap OTP share kar sakte hain
+आज का weather बहुत अच्छा है, चलो बाहर चलते हैं
+dekho, ye offer sirf aaj ke liye hai
+मेरा flight सुबह पांच बजकर बीस मिनट पर है
+Anjali ko bol do ki presentation ready hai | Anjali
+mujhe do tickets chahiye Delhi se Mumbai ke liye | Delhi; Mumbai
+कृपया अपना email address confirm कीजिए
+kal raat se internet nahi chal raha, please check karo
+उसने कहा कि वो weekend पर free है
+सैलरी हर महीने की एक तारीख को credit होती है
+ye laptop pichle saal liya tha, ab battery jaldi down ho jati hai
+मुझे customer care से बात करनी है
+Vikram bhai, tumhara parcel aaj aa gaya hai | Vikram
+कितने बजे तक office खुला रहता है
+आपका loan application approve हो गया है
+main subah sab se pehle gym jata hoon
+इस product की warranty एक साल की है
+हमें client को proposal आज ही भेजना है
+paisa kal tak transfer ho jayega, tension mat lo
+Karan की birthday party शनिवार को है | Karan
+मेरा order cancel कर दीजिए please
+bhaiya, yahan se railway station kitna door hai
+नया update install करने के बाद phone hang हो रहा है
+मुझे पांच हज़ार रुपये की recharge करनी है
+doctor ne bola hai ki roz subah walk karni chahiye
+हम लोग lunch के बाद discuss करते हैं
+kal ka exam bahut tough tha, paper lamba tha
+ये form भरकर counter पर जमा कर दीजिए
+Sneha ने मुझे कल call किया था लेकिन मैं busy था | Sneha
+मेरी EMI हर महीने की दस तारीख को कटती है
+password reset karne ke liye link pe click kijiye
+क्या आपका internet connection अब ठीक है
+main do baje tak free hoon, uske baad meeting hai
+आपकी booking confirm हो गई है, ticket आपके email पर आ जाएगा
+है कोई problem तो मुझे बता देना
+subah ki train miss ho gayi, ab next wali pakadni padegi
+हमारा delivery boy दस मिनट में पहुंच जाएगा
+Meera ka number mujhe message kar do | Meera
+इस महीने का bill बहुत ज़्यादा आया है
+mujhe laga ki aap ghar pe nahi ho
+रात के नौ बजे के बाद order नहीं लिया जाता
+Arjun ने नई car खरीदी है, बहुत mast लग रही है | Arjun
+please थोड़ा धीरे बोलिए, आवाज़ साफ़ नहीं आ रही
+ye report kal tak submit karni hai, deadline extend nahi hogi
+मेरे account में अभी भी पैसे नहीं आए
+chalo, coffee peene chalte hain
+आपका पैकेज Pune से निकल चुका है | Pune
+मुझे अपना resume update करना है
+kitne paise lagenge ye repair karwane mein
+हमारी call recording quality सही नहीं है
+Ravi aur Sunita dono kal aa rahe hain | Ravi; Sunita
+internet speed test mein sirf paanch Mbps aa rahi hai
+ये सवाल बहुत tricky है, मुझे सोचने दो
+aaj lunch mein kya banega, kuch special hai kya
+मेरा PAN card और Aadhaar दोनों link हो चुके हैं
+उसका नंबर busy आ रहा है, थोड़ी देर बाद try करो
+kal subah saat baje alarm laga dena
+मैं आपको दो मिनट में call back करता हूँ
+oye, ye wala shirt mujhe medium size mein chahiye
+Hyderabad में आज बारिश हो रही है | Hyderabad
+हमारा server कल रात down हो गया था
+aapka naam kya hai aur kahan se baat kar rahe hain
+मुझे लगता है ये feature बहुत useful होगा
+bhai, ek chai aur ek samosa dena
+आपका ticket number है तीन चार सात आठ
+इस scheme में minimum investment दस हज़ार रुपये है
+Deepak sir ne kaha hai ki kal sab ko report karna hai | Deepak
+mera battery sirf twenty percent bachi hai
+कृपया line पर बने रहिए, हम आपको connect कर रहे हैं
+yeh dress mujhe bilkul fit nahi aa raha
+शाम को छह बजे के बाद मैं available नहीं हूँ
+dhanyavaad, aapka din shubh ho
+उसने मुझे बताया कि वो अगले हफ्ते resign कर रहा है
+please mera complaint number note kar lijiye
+हम शुक्रवार को team outing पर जा रहे हैं
+Neha ki shaadi December mein hai, invitation aa gaya | Neha
+क्या मैं अपना delivery address change कर सकता हूँ
+tumhe pata hai, aaj meeting cancel ho gayi
+मेरा बच्चा कल से school नहीं जा रहा
+ye phone ka screen crack ho gaya, kitna lagega repair mein
+आपका account अब active हो गया है
+sir, aapki application abhi review mein hai
+मुझे Mumbai में एक अच्छा hotel चाहिए | Mumbai
+kal ka match dekha kya, Kohli ne kamaal kar diya | Kohli
+हम तीन लोग हैं, एक table चाहिए
+अगर आप चाहें तो मैं आपको video call कर सकता हूँ
+mera package abhi tak deliver nahi hua, tracking bhi update nahi ho rahi
+इस सप्ताह की sales बहुत अच्छी रही
+bas ek minute, main file dhoondh raha hoon
+Aman का phone switch off आ रहा है | Aman
+आपका discount code सिर्फ आज तक valid है
+mujhe samajh nahi aaya, aap dobara explain kar sakte hain
+सुबह पाँच बजे उठकर मैंने workout किया
+ye wala plan mahine ka do sau ninety nine rupaye ka hai | 299
+हमारे यहां ग्यारह बजे lunch break होता है
+tumhari awaaz break ho rahi hai, line cut gayi thi
+मेरा नया address है फ्लैट नंबर चार सौ बारह, Sector Fifteen
+कल शाम तक सब कुछ ready होना चाहिए
+Pooja ne order ke baare mein poocha tha | Pooja
+please wait kijiye, system update ho raha hai
+आज office में बहुत काम था, थक गया हूँ
+mujhe ye shirt ka size change karna hai
+हम आपको तीन से पांच दिन में reply करेंगे
+Sanjay bhai se baat hui kya, kya bola unhone | Sanjay
+वो हर रविवार को cricket खेलने जाता है
+aapke account mein ek hazaar rupaye credit kiye gaye hain | 1000
+मेरा interview कल दोपहर बारह बजे है
+yeh scene bohot funny tha, maine bohot hasa
+कृपया ध्यान दें, आपकी call record की जा रही है
+Chennai se Kolkata ka flight kitne baje hai | Chennai; Kolkata
+मैं वहां पहुंचकर आपको text कर दूंगा
+network issue ki wajah se call drop ho gayi
+हमारे पास आज sirf do slots available हैं
+tumne kal ka assignment submit kiya ya nahi
+मुझे बीस प्रतिशत discount मिला है
+Isha ka birthday gift kya lena chahiye | Isha
+ये रास्ता सीधा highway तक जाता है
+phone ki memory full ho gayi hai, kuch delete karna padega
+मेरी अगली appointment अठारह तारीख को है
+aapka order dispatch ho chuka hai, kal tak aa jayega
+उसे बहुत तेज़ बुखार है, doctor को दिखाना पड़ेगा
+bhai, ye price negotiable hai ya fixed
+हमारी company में बारह हज़ार employees हैं
+please मुझे दस मिनट का time दीजिए
+Gaurav ne mujhe ek naya idea bataya hai | Gaurav
+रात को dinner में हम pizza order करेंगे
+main kal se diet shuru kar raha hoon, sach mein
+आपकी policy का premium अगले हफ्ते due है
+kitni der se wait kar raha hoon, koi reply hi nahi aaya
+मुझे अपना bank balance check करना है
+बारिश की वजह से flight दो घंटे late है
+oho, ye toh bahut bada problem ho gaya
+Ankit का cab ten minutes में पहुंच जाएगा | Ankit
+ye email galti se mujhe aa gaya hai, aapko forward kar raha hoon
+हमारे पास अभी तीन सौ पचास units stock में हैं
+dukaan subah nau baje khulti hai aur raat ke aath baje band hoti hai
+क्या आप इस number को block कर सकते हैं
+Lucknow aur Jaipur ke beech train kitne ghante ki hai | Lucknow; Jaipur
+मुझे लगता है कि हमें plan B तैयार रखना चाहिए
+aaj ka target poora ho gaya, ab ghar chalte hain
+उसकी age पैंतीस साल है और वो Gurgaon में रहता है | Gurgaon
+please apna camera on kijiye, screen share bhi karna hai
+meri meeting 3 baje hai, 4 baje tak free ho jaunga
+आपका bill 1250 rupaye ka hai, due date 15 तारीख है | 1250
+mera order number 48213 hai, please status batao | 48213
+कल सुबह 6 बजे की flight है, 4 बजे उठना पड़ेगा
+iss plan mein 2 GB data daily milta hai aur validity 28 din ki hai
+मेरा pin code 560034 है, delivery वहीं करना | 560034
+mujhe 500 rupaye ka recharge karna hai
+आज तारीख 12 है और exam 20 तारीख को है
+meri age 29 saal hai aur main 5 saal se kaam kar raha hoon
+इस flat का rent 18000 है और deposit 54000 | 18000; 54000
+kal ka match 7 baje start hoga, 6 baje tak pahunch jana
+मेरे account में 25000 रुपये credit हुए हैं | 25000
+call 2 baje karna, 3 baje meeting hai
+हमारी team में 8 लोग हैं और budget 4 lakh है
+mera phone number 98765 43210 hai, WhatsApp pe bhi hai | 9876543210
+टिकट का दाम 750 है, 2 टिकट चाहिए
