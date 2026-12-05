@@ -1,0 +1,19 @@
+# HPA on in-flight requests per pod (a queue-depth proxy) exposed by /metrics as bolobench_inflight_requests.
+# Requires Managed Service for Prometheus scraping plus the Custom Metrics Stackdriver Adapter (or a PodMonitoring +
+# adapter equivalent); the metric name below is how the adapter exposes the Prometheus gauge.
+# GPU utilisation can be added as a second metric once DCGM metrics are enabled on the cluster.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: bolobench-stable, namespace: bolobench}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: bolobench-stable}
+  minReplicas: 1
+  maxReplicas: 4   # L4 quota-bound; raise only after a quota increase
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: prometheus.googleapis.com|bolobench_inflight_requests|gauge}
+        target: {type: AverageValue, averageValue: "4"}
+  behavior:
+    scaleDown: {stabilizationWindowSeconds: 300}
+    scaleUp: {stabilizationWindowSeconds: 30}

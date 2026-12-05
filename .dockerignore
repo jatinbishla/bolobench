@@ -1,0 +1,7 @@
+.venv
+.git
+data
+results
+infra
+*.wav
+__pycache__

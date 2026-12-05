@@ -1,0 +1,19 @@
+# GKE Gateway API: weighted split between stable and canary Services.
+# serve/canary.py patches spec.rules[0].backendRefs weights (10 -> 50 -> 100) and sets canary to 0 on rollback.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: bolobench, namespace: bolobench}
+spec:
+  gatewayClassName: gke-l7-regional-external-managed
+  listeners:
+    - {name: http, protocol: HTTP, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: bolobench, namespace: bolobench}
+spec:
+  parentRefs: [{name: bolobench}]
+  rules:
+    - backendRefs:
+        - {name: bolobench-stable, port: 80, weight: 100}
+        - {name: bolobench-canary, port: 80, weight: 0}

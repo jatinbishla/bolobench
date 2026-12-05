@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: bolobench}
+---
+# Workload Identity: bind this KSA to the Terraform-created serve GSA (iam module).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bolobench-serve
+  namespace: bolobench
+  annotations:
+    iam.gke.io/gcp-service-account: ${SERVE_SA_EMAIL}

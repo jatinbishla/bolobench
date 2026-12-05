@@ -1,0 +1,89 @@
+# GKE Autopilot GPU (L4) Deployment. Render with: python -m serve.render serve/k8s/deployment.yaml
+# Placeholders ${...} come from config.yaml (see serve/render.py); nothing is hard-coded here.
+# Autopilot requires BOTH the accelerator type (nodeSelector) and the GPU count (limits). L4 counts: 1, 2, 4, 8.
+# The 'bolobench-stable' and 'bolobench-canary' Deployments differ only in name/track/MODEL_PATH/replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bolobench-stable
+  namespace: bolobench
+  labels: {app: bolobench, track: stable}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bolobench, track: stable}
+  template:
+    metadata:
+      labels: {app: bolobench, track: stable}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: bolobench-serve
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-l4
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: serve
+          image: ${IMAGE}
+          ports: [{containerPort: 8080, name: http}]
+          env:
+            - {name: MODEL_PATH, value: ${MODEL_PATH}}
+            - {name: MODEL_ID, value: ${MODEL_ID_STABLE}}
+            - {name: COMPUTE_TYPE, value: int8_float16}
+            - {name: DEVICE, value: cuda}
+          resources:
+            requests: {cpu: "4", memory: 16Gi, ephemeral-storage: 20Gi}
+            limits: {cpu: "4", memory: 16Gi, ephemeral-storage: 20Gi, nvidia.com/gpu: 1}
+          startupProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 15
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bolobench-canary
+  namespace: bolobench
+  labels: {app: bolobench, track: canary}
+spec:
+  replicas: 0   # scaled up by the canary step in the deploy workflow
+  selector:
+    matchLabels: {app: bolobench, track: canary}
+  template:
+    metadata:
+      labels: {app: bolobench, track: canary}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: bolobench-serve
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-l4
+      containers:
+        - name: serve
+          image: ${CANARY_IMAGE}
+          ports: [{containerPort: 8080, name: http}]
+          env:
+            - {name: MODEL_PATH, value: ${CANARY_MODEL_PATH}}
+            - {name: MODEL_ID, value: ${MODEL_ID_CANARY}}
+            - {name: COMPUTE_TYPE, value: int8_float16}
+            - {name: DEVICE, value: cuda}
+          resources:
+            requests: {cpu: "4", memory: 16Gi, ephemeral-storage: 20Gi}
+            limits: {cpu: "4", memory: 16Gi, ephemeral-storage: 20Gi, nvidia.com/gpu: 1}
+          startupProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5

@@ -1,0 +1,40 @@
+# Cloud Run (GPU, scale to zero) service. Render with: python -m serve.render serve/cloudrun/service.yaml
+# Deploy: gcloud run services replace <rendered.yaml> --region ${GPU_REGION}   (not run in the offline step)
+# L4 on Cloud Run needs >= 4 vCPU and 16 GiB (8 vCPU / 32 GiB recommended), instance-based billing (cpu-throttling off),
+# one GPU per instance, and a region that offers L4. Zonal redundancy is ON by default and needs extra quota: the
+# annotation below turns it OFF (value 'true' = disabled), which is the cheap path.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: bolobench
+  labels: {cloud.googleapis.com/location: ${GPU_REGION}}
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/gpu-zonal-redundancy-disabled: "true"
+    spec:
+      containerConcurrency: 4
+      timeoutSeconds: 300
+      serviceAccountName: ${SERVE_SA_EMAIL}
+      nodeSelector:
+        run.googleapis.com/accelerator: nvidia-l4
+      containers:
+        - image: ${IMAGE}
+          ports: [{containerPort: 8080}]
+          env:
+            - {name: MODEL_PATH, value: ${MODEL_PATH}}
+            - {name: MODEL_ID, value: ${MODEL_ID_STABLE}}
+            - {name: COMPUTE_TYPE, value: int8_float16}
+            - {name: DEVICE, value: cuda}
+          resources:
+            limits: {cpu: "8", memory: 32Gi, nvidia.com/gpu: "1"}
+          startupProbe:
+            httpGet: {path: /readyz}
+            periodSeconds: 10
+            failureThreshold: 60
