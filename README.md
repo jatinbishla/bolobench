@@ -1,0 +1,137 @@
+# BoloBench
+
+Hinglish (code-mixed Hindi and English) speech recognition: a public benchmark, a fine-tuned model that tries to close
+the gap, and a production serving platform on Google Cloud.
+
+**Status: offline build complete, nothing has been run against real data or the cloud yet.** Every result in this
+README is generated from `results/*.json` by `make report`; until those files exist it says "pending first run".
+
+## Why
+
+- **Research question:** where do today's speech models fail on code-mixed speech (especially at the words around a
+  language switch, on numbers, and on phone-quality audio), and can a cheap LoRA fine-tune of Whisper-small fix it?
+- **Platform question:** can that model be trained, gated, canaried and served on GKE with Terraform, keyless CI/CD, SLOs
+  and a known cost per audio hour?
+
+Datasets are public only, with licences checked and recorded before any fetcher may run ([data/DATASETS.md](data/DATASETS.md)),
+plus a small held-out set recorded by the author with the included recorder page.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph data[data/]
+    D1[public datasets<br/>licence-checked] --> N[normalise 16k / 8k]
+    H[held-out recorder] --> N
+    N --> DG[telephony degradation<br/>G.711, packet loss, noise]
+    N --> M[manifests<br/>train / dev / test / held-out]
+  end
+  subgraph bench[bench/]
+    R[runners: Chirp, Gemini,<br/>Whisper, fine-tuned] --> MET[WER CER MER<br/>switch-point, entity]
+    MET --> J[results JSON] --> BQ[(BigQuery)]
+  end
+  subgraph train[train/]
+    CO[Colab T4 LoRA] --> EX[int8 export<br/>CTranslate2]
+    VJ[Vertex custom job] --> EX
+  end
+  subgraph pipe[pipelines/ Vertex AI]
+    P1[train] --> P2[bench] --> P3{gate} --> P4[register] --> P5[canary]
+  end
+  subgraph serve[serve/]
+    API[FastAPI + faster-whisper] --> GKE[GKE Autopilot L4<br/>HPA, primary]
+    API --> CR[Cloud Run GPU<br/>scale to zero]
+    CAN[canary 10 / 50 / 100<br/>rollback on SLO burn]
+  end
+  M --> R
+  DG --> R
+  M --> CO
+  EX --> API
+  J --> P3
+  BQ --> LB[leaderboard/<br/>GKE batch scorer + static site]
+  GKE --> LT[loadtest/<br/>1 to 100 streams, cost per audio hour]
+  TF[infra/ Terraform<br/>services, VPC, IAM, WIF, registry,<br/>storage, BigQuery, SLOs, budget] -.-> GKE
+  TF -.-> CR
+```
+
+## Quickstart (offline, no cloud, no spend)
+
+Requires Python 3.12 and ffmpeg (`brew install python@3.12 ffmpeg`).
+
+```bash
+make setup          # .venv + pinned dev deps (+ kfp to compile the pipeline)
+make test           # unit tests, all cloud calls mocked
+make lint           # ruff (+ terraform/tofu fmt if installed)
+make data           # synthetic sample: ffmpeg tones + made-up Hinglish pairs (proves plumbing, says nothing about models)
+make degrade        # 16k/8k normalise + telephony degradation of the sample
+make bench          # offline: mock runner on the sample -> results/_offline (never reported)
+make report         # REPORT.md + charts from results/*.json only
+```
+
+Record the held-out set (about 30 minutes, 175 prompts, audio stays on your machine):
+
+```bash
+.venv/bin/python -m data.recorder.server    # open http://127.0.0.1:8765
+```
+
+Cloud and GPU targets exist but only print a plan and a cost estimate unless you pass `EXECUTE=1`, and refuse any
+estimate above $25 without `APPROVE=1`:
+
+```bash
+make train-colab    # prints the Colab notebook path (free T4)
+make train-vertex   # Vertex custom-job twin (dry run by default)
+make export-int8 ADAPTER=adapters/run1 OUT=models/hinglish-int8
+make pipeline       # compile the KFP v2 pipeline; submit with EXECUTE=1
+make deploy         # render GKE / Cloud Run manifests into build/
+make serve-local    # FastAPI + faster-whisper on CPU
+make loadtest       # concurrency ladder against ENDPOINT
+make leaderboard    # static site from results
+```
+
+Infrastructure (`infra/`, Terraform >= 1.6): `terraform init -backend=false && terraform validate` in `infra/envs/dev`.
+Applying it is step 2 of [PLAN.md](PLAN.md) and needs a project, billing and your explicit go-ahead.
+
+## Experiments
+
+| # | Question | Where | Status |
+|---|---|---|---|
+| R1 | Chirp, Gemini audio, Whisper sizes on Hinglish; where do they fail? | `bench/`, `make bench` | pending first run |
+| R2 | Does LoRA on Whisper-small close the gap; how much data is enough? | `train/`, Colab notebook | pending first run |
+| R3 | What does int8 cost in accuracy vs latency and memory? | `train/export_int8.py` | pending first run |
+| P1 | Throughput, p95, cost per audio hour: GKE L4 vs Cloud Run GPU | `loadtest/` | pending first run |
+| P2 | Canary catches a bad model and rolls back | `serve/canary.py` | logic tested offline; live run pending |
+
+Metric definitions (WER, CER, MER, switch-point error, entity/number error, script normalisation) are in
+[docs/metrics.md](docs/metrics.md). Doc references and the findings that changed the plan are in
+[docs/references.md](docs/references.md).
+
+## Findings
+
+Filled in by `make report` from committed result files. Until the first run:
+
+<!-- FINDINGS:START -->
+- R1 (model comparison): pending first run
+- R2 (LoRA data-size curve): pending first run
+- R3 (int8 accuracy vs latency): pending first run
+- P1 (serving load test): pending first run
+- P2 (canary rollback): pending first run
+<!-- FINDINGS:END -->
+
+## Layout
+
+```
+config.yaml / config.example.yaml   all model IDs, project, region, buckets, prices (nothing hard-coded)
+common/        config loader, cost guard, thin cloud wrappers (the only place cloud SDKs are imported)
+data/          dataset registry + fetchers, normaliser, degradation, manifests, recorder, prompts
+bench/         runners, metrics, language tagger, results writer, BigQuery loader
+train/         LoRA script, generated Colab notebook, Vertex job, int8 export
+pipelines/     KFP v2 pipeline, release gate, model registration
+serve/         API, Dockerfile, GKE and Cloud Run manifests, canary logic
+leaderboard/   submission scorer, batch Job spec, static site
+loadtest/      load driver and cost calculator
+infra/         Terraform modules and envs/dev
+report/        REPORT.md and charts from results only
+```
+
+## Licence
+
+Apache-2.0 for the code. Datasets keep their own licences; see [data/DATASETS.md](data/DATASETS.md).
