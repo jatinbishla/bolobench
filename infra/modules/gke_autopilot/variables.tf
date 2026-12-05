@@ -25,5 +25,5 @@ variable "authorized_cidrs" {
 
 variable "labels" {
   type    = map(string)
-  default = { project = "bolobench" }
+  default = { app = "bolobench" }
 }
