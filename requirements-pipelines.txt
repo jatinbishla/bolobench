@@ -1,0 +1,2 @@
+# KFP v2 SDK: compile the Vertex AI pipeline locally (no cloud call)
+kfp==2.18.3

@@ -1,0 +1,65 @@
+# Copy to config.yaml and edit. Nothing in code hard-codes these values.
+gcp:
+  project: your-gcp-project-id
+  region: asia-south1            # GKE / Artifact Registry / BigQuery location
+  gpu_region: asia-southeast1    # Cloud Run GPU (L4) region; see docs/references.md for the current list
+  speech_location: us            # chirp_3 needs a regional/multi-regional endpoint, never "global"
+  billing_account: ""            # only needed for the budget Terraform module
+
+buckets:
+  data: your-gcp-project-id-bolobench-data
+  models: your-gcp-project-id-bolobench-models
+  results: your-gcp-project-id-bolobench-results
+
+bigquery:
+  dataset: bolobench
+  table: results
+
+artifact_registry:
+  repo: bolobench
+
+models:
+  chirp:
+    model: chirp_3               # confirm hi-IN / en-IN per region with the Locations API before a paid run
+    language_codes: ["hi-IN", "en-IN"]
+  gemini:
+    model: gemini-3.8-flash      # example ID from the current Vertex audio docs; use the cheapest that passes
+    location: global
+  whisper_local:
+    sizes: ["base", "small", "medium", "large-v3"]
+  finetuned:
+    base_model: openai/whisper-small
+    endpoint: http://localhost:8080   # serve API; override with the GKE / Cloud Run URL
+
+bench:
+  runners: ["mock"]              # offline default; add chirp, gemini, whisper_local, finetuned for real runs
+  conditions: ["clean16k", "tel_mulaw", "tel_loss2", "tel_loss5", "tel_loss10", "tel_snr20", "tel_snr10"]
+  split: test
+
+cost:
+  max_usd_without_approve: 25
+  budget_alert_usd: 50
+
+# Prices are INPUTS, not facts. UNVERIFIED placeholders: check Google's rate pages before each paid run (PLAN.md section 6).
+prices:
+  verified: false
+  chirp_usd_per_audio_minute: 0.016
+  gemini_usd_per_audio_minute: 0.01
+  gke_l4_usd_per_hour: 1.0
+  cloud_run_l4_usd_per_hour: 1.0
+  vertex_l4_usd_per_hour: 1.0
+
+gates:
+  max_wer_regression_pt: 0.5     # percentage points
+  p95_latency_budget_ms: 3000
+
+slo:
+  availability_target: 0.995
+  latency_p95_ms: 3000
+  canary_steps: [10, 50, 100]
+  fast_burn_threshold: 14.4
+  healthy_windows_to_promote: 3
+
+paths:
+  data_dir: data
+  results_dir: results

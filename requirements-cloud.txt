@@ -1,0 +1,7 @@
+# Cloud client libraries, imported lazily by common/cloud.py (never needed for make test).
+# Versions are intentionally ranges until the first real run pins them (pip freeze after step 2 of PLAN.md).
+google-cloud-speech>=2.30,<3
+google-genai>=1.0,<2
+google-cloud-bigquery>=3.25,<4
+google-cloud-storage>=2.18,<4
+google-cloud-aiplatform>=1.70,<2

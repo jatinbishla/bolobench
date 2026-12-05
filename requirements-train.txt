@@ -1,0 +1,12 @@
+# Heavy ML deps for training/export (Colab / Vertex). Not needed for make test.
+# Ranges, not pins: Colab ships its own torch; pin after the first real run.
+torch>=2.3
+transformers>=4.44
+datasets>=2.20
+peft>=0.12
+accelerate>=0.33
+evaluate>=0.4
+soundfile>=0.12
+librosa>=0.10
+ctranslate2>=4.3
+faster-whisper>=1.0

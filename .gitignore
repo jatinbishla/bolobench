@@ -1,0 +1,40 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+service-account*.json
+# audio and data outputs
+*.wav
+*.mp3
+*.flac
+*.webm
+*.ogg
+data/raw/
+data/processed/
+data/degraded/
+data/heldout/
+data/sample/
+data/manifests/*.jsonl
+# model weights
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+*.onnx
+models/
+adapters/
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+# generated chart scratch
+report/charts/

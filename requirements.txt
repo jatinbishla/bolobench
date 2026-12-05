@@ -1,0 +1,8 @@
+# Core runtime deps (needed for make test, bench metrics, report, serve API tests)
+fastapi==0.165.2
+httpx==0.29.0
+matplotlib==3.11.2
+numpy==2.5.5
+python-multipart==0.0.34
+PyYAML==6.0.4
+uvicorn==0.55.0

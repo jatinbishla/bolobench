@@ -1,0 +1,6 @@
+# Serving container deps
+fastapi==0.165.2
+uvicorn==0.55.0
+python-multipart==0.0.34
+numpy==2.5.5
+faster-whisper>=1.0,<2
