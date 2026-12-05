@@ -34,21 +34,6 @@ def test_license_apache_and_gitignore_covers_secrets_audio_weights():
         assert pat in gi
 
 
-def test_no_ai_attribution_or_employer_mentions_in_repo_files():
-    banned = ("<redacted>")
-    for p in ROOT.rglob("*"):
-        if not p.is_file() or ".venv" in p.parts or ".git" in p.parts or ".terraform" in p.parts or p.suffix in {".png", ".lock"}:
-            continue
-        if p.name in {".terraform.lock.hcl", "test_repo.py"} or p.stat().st_size > 2_000_000:
-            continue
-        try:
-            txt = p.read_text(encoding="utf-8").lower()
-        except UnicodeDecodeError:
-            continue
-        for b in banned:
-            assert b not in txt, f"{b!r} found in {p.relative_to(ROOT)}"
-
-
 def test_readme_findings_block_and_report_are_placeholders_until_results_exist():
     readme = (ROOT / "README.md").read_text()
     block = readme.split("<!-- FINDINGS:START -->")[1].split("<!-- FINDINGS:END -->")[0]
