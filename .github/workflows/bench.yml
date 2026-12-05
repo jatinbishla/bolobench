@@ -1,0 +1,51 @@
+# Runs the benchmark with keyless auth (Workload Identity Federation) and applies the release gate.
+# Not exercised in the offline build: it needs the Terraform-created WIF provider and service account.
+# Configure repository variables WIF_PROVIDER (terraform output wif_provider), CI_SERVICE_ACCOUNT and DATA_BUCKET.
+name: bench
+on:
+  workflow_dispatch:
+    inputs:
+      runners:
+        description: "Space-separated runners (chirp gemini whisper_small finetuned)"
+        default: "finetuned"
+      approve:
+        description: "Allow estimated spend above the cost-guard limit"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: bench
+  cancel-in-progress: false
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements-dev.txt -r requirements-cloud.txt
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.CI_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Fetch data manifests from GCS
+        run: gcloud storage cp -r "gs://${{ vars.DATA_BUCKET }}/manifests" data/
+      - name: Benchmark
+        run: make bench RUNNERS="${{ inputs.runners }}" APPROVE=${{ inputs.approve && '1' || '' }}
+      - name: Gate (WER regression and p95 budget)
+        run: python -m pipelines.gate --candidate results/latest --baseline results/v1.0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results
+          path: results/latest

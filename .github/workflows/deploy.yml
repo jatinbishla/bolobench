@@ -1,0 +1,58 @@
+# Build, push and canary-deploy the serve image on GKE. Keyless auth via Workload Identity Federation.
+# Not exercised in the offline build. Repository variables: WIF_PROVIDER, CI_SERVICE_ACCOUNT, GCP_PROJECT, GCP_REGION,
+# GKE_CLUSTER, AR_REPO.
+name: deploy
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+env:
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/${{ vars.AR_REPO }}/serve
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install and test before shipping
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements-dev.txt -r requirements-pipelines.txt
+          ruff check .
+          pytest
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.CI_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GCP_REGION }}
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -f serve/Dockerfile -t "$IMAGE:${GITHUB_SHA}" .
+          docker push "$IMAGE:${GITHUB_SHA}"
+      - name: Deploy canary and watch SLO burn
+        run: |
+          mkdir -p build/k8s
+          for f in namespace service deployment gateway; do
+            python -m serve.render serve/k8s/$f.yaml --set CANARY_IMAGE="$IMAGE:${GITHUB_SHA}" --set IMAGE="$IMAGE:stable" > build/k8s/$f.yaml
+          done
+          kubectl apply -f build/k8s/
+          kubectl -n bolobench scale deployment bolobench-canary --replicas=1
+          kubectl -n bolobench rollout status deployment/bolobench-canary --timeout=20m
+          python -m serve.canary rollout --execute   # promotes, or rolls back to stable and fails the job on SLO burn
+      - name: Promote image to stable
+        run: |
+          docker tag "$IMAGE:${GITHUB_SHA}" "$IMAGE:stable" && docker push "$IMAGE:stable"
+          kubectl -n bolobench set image deployment/bolobench-stable serve="$IMAGE:${GITHUB_SHA}"
+          kubectl -n bolobench scale deployment bolobench-canary --replicas=0
