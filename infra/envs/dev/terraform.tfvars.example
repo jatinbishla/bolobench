@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars (git-ignored). Values mirror config.yaml.
+project_id        = "your-gcp-project-id"
+region            = "asia-south1"
+gpu_region        = "asia-southeast1"
+github_repository = "your-github-user/bolobench"
+bucket_names = {
+  data    = "your-gcp-project-id-bolobench-data"
+  models  = "your-gcp-project-id-bolobench-models"
+  results = "your-gcp-project-id-bolobench-results"
+}
+billing_account      = "" # e.g. "000000-000000-000000" to create the $50 budget alert
+alert_email          = ""
+authorized_cidrs     = [] # e.g. [{ cidr = "203.0.113.4/32", name = "me" }]
+enable_gke           = true
+enable_cloud_run_gpu = false
