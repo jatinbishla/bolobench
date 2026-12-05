@@ -38,3 +38,4 @@ adapters/
 crash.log
 # generated chart scratch
 report/charts/
+results/_offline/
