@@ -7,3 +7,4 @@ faster-whisper>=1.0,<2
 google-cloud-storage>=2.18,<4
 httpx==0.29.0
 PyYAML==6.0.4
+av==16.1.0  # faster-whisper 1.2.1 passes metadata_errors, which av 19 rejects (checked locally: 16.1.0 decodes, 19.0.2 raises TypeError)
