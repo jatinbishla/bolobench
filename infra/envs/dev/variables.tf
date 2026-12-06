@@ -48,9 +48,16 @@ variable "billing_account" {
   description = "Billing account ID. Empty skips the budget module."
 }
 
-variable "budget_usd" {
-  type    = number
-  default = 50
+variable "budget_amount" {
+  type        = number
+  default     = 50
+  description = "Budget in the billing account currency (roughly 50 USD)."
+}
+
+variable "budget_currency" {
+  type        = string
+  default     = "USD"
+  description = "Must match the billing account currency (other currencies are rejected with INVALID_ARGUMENT)."
 }
 
 variable "alert_email" {
@@ -66,7 +73,7 @@ variable "authorized_cidrs" {
 
 variable "enable_gke" {
   type        = bool
-  default     = true
+  default     = false
   description = "Autopilot cluster (control-plane fee applies; GPU nodes only exist while pods request them)."
 }
 
@@ -91,4 +98,10 @@ variable "model_path" {
 variable "deletion_protection" {
   type    = bool
   default = true
+}
+
+variable "enable_slos" {
+  type        = bool
+  default     = false
+  description = "Create SLOs and burn-rate alert. Needs serve metrics in Cloud Monitoring (after the first deploy)."
 }

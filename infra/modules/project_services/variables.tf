@@ -22,6 +22,9 @@ variable "services" {
     "monitoring.googleapis.com",
     "logging.googleapis.com",
     "billingbudgets.googleapis.com",
+    "cloudbilling.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "serviceusage.googleapis.com",
     "cloudbuild.googleapis.com",
   ]
 }

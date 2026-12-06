@@ -129,6 +129,7 @@ module "monitoring" {
   source      = "../../modules/monitoring"
   project_id  = var.project_id
   alert_email = var.alert_email
+  enable_slos = var.enable_slos
   depends_on  = [module.project_services]
 }
 
@@ -138,5 +139,7 @@ module "budget" {
   billing_account = var.billing_account
   project_id      = var.project_id
   project_number  = data.google_project.this.number
-  amount          = var.budget_usd
+  amount          = var.budget_amount
+  currency_code   = var.budget_currency
+  depends_on      = [module.project_services]
 }

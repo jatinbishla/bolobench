@@ -20,3 +20,9 @@ variable "fast_burn_threshold" {
   type    = number
   default = 14.4
 }
+
+variable "enable_slos" {
+  type        = bool
+  default     = false
+  description = "Create SLOs and the burn-rate alert. They need the serve API Prometheus metrics to exist (after the first GKE deploy)."
+}

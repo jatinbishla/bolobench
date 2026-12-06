@@ -1,15 +1,15 @@
 # Copy to config.yaml and edit. Nothing in code hard-codes these values.
 gcp:
-  project: your-gcp-project-id
+  project: bolobench
   region: asia-south1            # GKE / Artifact Registry / BigQuery location
   gpu_region: asia-southeast1    # Cloud Run GPU (L4) region; see docs/references.md for the current list
   speech_location: eu            # chirp_3 needs a regional/multi-regional endpoint (never "global"); hi-IN is listed under eu
   billing_account: ""            # only needed for the budget Terraform module
 
 buckets:
-  data: your-gcp-project-id-bolobench-data
-  models: your-gcp-project-id-bolobench-models
-  results: your-gcp-project-id-bolobench-results
+  data: bolobench-bolobench-data
+  models: bolobench-bolobench-models
+  results: bolobench-bolobench-results
 
 bigquery:
   dataset: bolobench

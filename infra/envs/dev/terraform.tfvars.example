@@ -11,5 +11,7 @@ bucket_names = {
 billing_account      = "" # e.g. "000000-000000-000000" to create the $50 budget alert
 alert_email          = ""
 authorized_cidrs     = [] # e.g. [{ cidr = "203.0.113.4/32", name = "me" }]
-enable_gke           = true
+enable_gke           = false
 enable_cloud_run_gpu = false
+enable_slos          = false # true after the first deploy emits serve metrics
+# budget_amount / budget_currency must match the billing account currency, e.g. 4500 INR or 50 USD

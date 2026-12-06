@@ -14,6 +14,7 @@ resource "google_monitoring_custom_service" "serve" {
 }
 
 resource "google_monitoring_slo" "availability" {
+  count               = var.enable_slos ? 1 : 0
   project             = var.project_id
   service             = google_monitoring_custom_service.serve.service_id
   slo_id              = "availability"
@@ -30,6 +31,7 @@ resource "google_monitoring_slo" "availability" {
 }
 
 resource "google_monitoring_slo" "latency" {
+  count               = var.enable_slos ? 1 : 0
   project             = var.project_id
   service             = google_monitoring_custom_service.serve.service_id
   slo_id              = "latency-p95"
@@ -49,6 +51,7 @@ resource "google_monitoring_slo" "latency" {
 
 # Fast-burn alert: budget consumed 14.4x faster than allowed (matches serve/canary.py fast_burn_threshold).
 resource "google_monitoring_alert_policy" "fast_burn" {
+  count        = var.enable_slos ? 1 : 0
   project      = var.project_id
   display_name = "BoloBench availability fast burn"
   combiner     = "OR"
@@ -56,7 +59,7 @@ resource "google_monitoring_alert_policy" "fast_burn" {
   conditions {
     display_name = "Error budget burn rate above threshold"
     condition_threshold {
-      filter          = "select_slo_burn_rate(\"${google_monitoring_slo.availability.name}\", \"3600s\")"
+      filter          = "select_slo_burn_rate(\"${google_monitoring_slo.availability[0].name}\", \"3600s\")"
       comparison      = "COMPARISON_GT"
       threshold_value = var.fast_burn_threshold
       duration        = "0s"
