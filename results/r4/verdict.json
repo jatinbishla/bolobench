@@ -1,0 +1,152 @@
+{
+  "kind": "r4_verdict",
+  "experiment": "R4",
+  "created_utc": "2026-12-06T20:50:43Z",
+  "plan": "docs/R4_PLAN.md section 6",
+  "criteria": [
+    {
+      "id": "1",
+      "criterion": "held-out clean16k MER (percent)",
+      "value": 19.04,
+      "limit": 20.0,
+      "op": "<=",
+      "pass": true,
+      "reference": {
+        "h10": 25.59,
+        "gemini": 9.65
+      }
+    },
+    {
+      "id": "2a",
+      "criterion": "held-out tel_mulaw MER (percent, in-family)",
+      "value": 21.03,
+      "limit": 25.0,
+      "op": "<=",
+      "pass": true,
+      "reference": {
+        "h10": 32.93
+      }
+    },
+    {
+      "id": "2b",
+      "criterion": "held-out tel_snr10 MER (percent, in-family)",
+      "value": 51.32,
+      "limit": 45.0,
+      "op": "<=",
+      "pass": false,
+      "reference": {
+        "h10": 65.59
+      }
+    },
+    {
+      "id": "3a",
+      "criterion": "MUCS R1 test clean16k MER (percent)",
+      "value": 32.49,
+      "limit": 35.9,
+      "op": "<=",
+      "pass": true,
+      "reference": {
+        "h10": 33.89
+      }
+    },
+    {
+      "id": "3b",
+      "criterion": "MUCS dev MER (percent), at most 2 points worse than h10 on the same dev ids",
+      "value": 22.94,
+      "limit": 25.6,
+      "op": "<=",
+      "pass": true,
+      "reference": {
+        "h10": 23.6
+      }
+    },
+    {
+      "id": "4",
+      "criterion": "no source's dev MER worse than zero-shot Whisper-small (where a zero-shot dev score exists), no empty outputs",
+      "zero_shot_dev_mer_available_for": [
+        "mucs"
+      ],
+      "dev_mer_r4": {
+        "fleurs": 22.55,
+        "indicvoices": 28.09,
+        "kathbath": 24.59,
+        "mucs": 22.94
+      },
+      "dev_mer_h10": {
+        "fleurs": 32.68,
+        "indicvoices": 56.02,
+        "kathbath": 38.11,
+        "mucs": 23.6
+      },
+      "worse_than_zero_shot": {},
+      "n_empty_hyp_total": 0,
+      "pass": true,
+      "note": "zero-shot dev MER exists only for MUCS (R2 sweep baseline); the other three dev sources have no zero-shot score, so the comparison is not possible for them. Loop-collapse counts are in `health`."
+    }
+  ],
+  "groups": {
+    "1_heldout_clean": true,
+    "2_heldout_telephony_both": false,
+    "3_mucs_preserved": true,
+    "4_sanity": true
+  },
+  "verdict": "partial",
+  "definition": "success = 1, 2 and 3 met; partial = 1 or 2 met but 3 failed; failure = neither 1 nor 2 met. (1 or 2 met while 3 passes but the other of 1/2 fails is not defined by the plan; reported as partial.)",
+  "health": {
+    "r1_test": {
+      "clean16k": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 17
+      },
+      "tel_loss5": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 16
+      },
+      "tel_mulaw": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 15
+      },
+      "tel_snr10": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 18
+      }
+    },
+    "heldout": {
+      "clean16k": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 0
+      },
+      "tel_loss5": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 0
+      },
+      "tel_mulaw": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 0
+      },
+      "tel_snr10": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 1
+      }
+    },
+    "dev": {
+      "fleurs": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 1
+      },
+      "indicvoices": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 9
+      },
+      "kathbath": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 0
+      },
+      "mucs": {
+        "n_empty_hyp": 0,
+        "n_loop_collapsed": 0
+      }
+    }
+  },
+  "precision_note": "Held-out: R4 and h10 are both CTranslate2 int8 (faster-whisper, CPU), so that comparison is like-for-like. MUCS R1 test: R4 is HF Transformers fp16, h10's R2-test numbers are HF fp16 too, so that comparison is like-for-like as well, but held-out and MUCS numbers are not on the same precision."
+}
