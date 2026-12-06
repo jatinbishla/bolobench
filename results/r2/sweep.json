@@ -1,0 +1,87 @@
+{
+  "kind": "sweep",
+  "experiment": "R2",
+  "split": "dev",
+  "base_model": "openai/whisper-small",
+  "seed": 20261206,
+  "dev_set": {
+    "n_utterances": 300,
+    "ids_sha1": "a1b31e32ab80",
+    "source": "MUCS 2021 Hindi-English TRAIN archive, dev speakers, never trained on"
+  },
+  "decoding": "greedy (num_beams=1, no temperature fallback), language=hi, repetition loops collapsed (as R1)",
+  "baseline": {
+    "model": "openai/whisper-small",
+    "dev_ids_sha1": "a1b31e32ab80",
+    "eval_seconds": 101.1,
+    "decoding": "greedy (num_beams=1, no temperature fallback), language=hi, repetition loops collapsed (as R1)",
+    "wer": 0.8146314631463146,
+    "cer": 0.7932054146405573,
+    "mer": 0.6919691969196919,
+    "switch_point_error": 0.6623316302833256,
+    "n_utterances": 300,
+    "n_loop_collapsed": 73,
+    "n_empty_hyp": 0,
+    "metrics_without_loop_collapse": {
+      "wer": 1.5737073707370737,
+      "cer": 1.1801156525167564,
+      "mer": 1.4507700770077008,
+      "switch_point_error": 1.2652113330236878
+    }
+  },
+  "points": [
+    {
+      "hours": 1.00035,
+      "hours_requested": 1.0,
+      "wer": 0.40924092409240925,
+      "cer": 0.3417663293468261,
+      "mer": 0.3418591859185919,
+      "switch_point_error": 0.3399907106363214,
+      "n_train_utts": 601,
+      "epochs": 7,
+      "steps": 133,
+      "n_loop_collapsed": 7,
+      "train_minutes": 10.7
+    },
+    {
+      "hours": 2.001025,
+      "hours_requested": 2.0,
+      "wer": 0.3479097909790979,
+      "cer": 0.30555920620318044,
+      "mer": 0.2896039603960396,
+      "switch_point_error": 0.29029261495587555,
+      "n_train_utts": 1191,
+      "epochs": 4,
+      "steps": 152,
+      "n_loop_collapsed": 6,
+      "train_minutes": 12.5
+    },
+    {
+      "hours": 5.002,
+      "hours_requested": 5.0,
+      "wer": 0.30335533553355337,
+      "cer": 0.2637665921934551,
+      "mer": 0.24532453245324531,
+      "switch_point_error": 0.24756154203437064,
+      "n_train_utts": 3031,
+      "epochs": 3,
+      "steps": 285,
+      "n_loop_collapsed": 5,
+      "train_minutes": 23.9
+    },
+    {
+      "hours": 10.00067222222222,
+      "hours_requested": 10.0,
+      "wer": 0.28602860286028603,
+      "cer": 0.24576159810750428,
+      "mer": 0.23597359735973597,
+      "switch_point_error": 0.23827217835578263,
+      "n_train_utts": 6040,
+      "epochs": 3,
+      "steps": 567,
+      "n_loop_collapsed": 3,
+      "train_minutes": 47.8
+    }
+  ],
+  "complete": true
+}

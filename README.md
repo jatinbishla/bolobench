@@ -110,7 +110,7 @@ Filled in by `make report` from committed result files. R1 ran on a seeded 500-u
 
 <!-- FINDINGS:START -->
 - R1: lowest clean16k MER on `test` is gemini at 35.6% (switch-point error 28.1%).
-- R2 (LoRA data-size curve): pending first run
+- R2: dev MER goes from 34.2% at 1.0 h to 23.6% at 10.0 h.
 - R3 (int8 accuracy vs latency): pending first run
 - P1 (serving load test): pending first run
 - P2 (canary rollback): pending first run
