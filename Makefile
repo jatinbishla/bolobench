@@ -10,7 +10,7 @@ HOURS   ?= 20
 BENCH_MANIFEST ?= data/manifests/manifest.jsonl
 IMAGE_TAG ?= latest
 
-.PHONY: setup test lint data degrade bench eval-cell train-colab train-vertex export-int8 pipeline deploy serve-local loadtest leaderboard report notebook
+.PHONY: setup test lint data degrade bench eval-cell r4-cell train-colab train-vertex export-int8 pipeline deploy serve-local loadtest leaderboard report notebook
 
 setup:
 	$(PY) -m venv $(VENV)
@@ -51,6 +51,10 @@ notebook:
 # One-cell Colab script: R2 adapters on the R1 test subset + train/test text-leakage check -> build/colab_eval_cell.py
 eval-cell:
 	$(PYBIN) -m train.make_eval_cell
+
+# One-cell Colab script for R4 (diverse mixture + augmentation) -> build/colab_r4_cell.py
+r4-cell:
+	$(PYBIN) -m train.make_r4_cell
 
 train-colab: notebook
 	@echo "Open this notebook in Google Colab (Runtime > T4 GPU):"

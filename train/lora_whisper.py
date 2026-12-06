@@ -117,7 +117,7 @@ def score_hyps(refs: list[str], raw_hyps: list[str]) -> dict:
     return out
 
 
-def _featurize(processor, rec: dict, with_labels: bool = True) -> dict:
+def _featurize(processor, rec: dict, with_labels: bool = True, augment=None) -> dict:
     import soundfile as sf
 
     audio, sr = sf.read(rec["audio"], dtype="float32")
@@ -127,6 +127,8 @@ def _featurize(processor, rec: dict, with_labels: bool = True) -> dict:
         import librosa
 
         audio, sr = librosa.resample(audio, orig_sr=sr, target_sr=16000), 16000
+    if augment is not None:  # R4: on-the-fly telephony / noise augmentation of the 16 kHz waveform (training only)
+        audio = augment(audio, rec)
     out = {"input_features": processor.feature_extractor(audio, sampling_rate=sr).input_features[0]}
     if with_labels:
         out["labels"] = processor.tokenizer(rec["text"]).input_ids[: DEFAULTS["max_label_len"]]
@@ -190,14 +192,21 @@ def baseline(manifest: str, output: str, base_model: str = DEFAULTS["base_model"
 def train(manifest: str, hours: float, output: str, base_model: str = DEFAULTS["base_model"], epochs: int = DEFAULTS["epochs"],
           seed: int = 0, train_split: str = "train", eval_split: str = "dev", max_eval: int = 500,
           min_steps: int = DEFAULTS["min_steps"], per_device_batch: int = DEFAULTS["per_device_batch"],
-          grad_accum: int = DEFAULTS["grad_accum"], grad_checkpointing: bool = True, max_steps: int = -1) -> dict:
-    """Train one adapter and score it on the dev set. Heavy imports are local so the module imports without torch."""
+          grad_accum: int = DEFAULTS["grad_accum"], grad_checkpointing: bool = True, max_steps: int = -1,
+          train_recs: list[dict] | None = None, eval_recs: list[dict] | None = None, augment=None, save_steps: int = 0) -> dict:
+    """Train one adapter and score it on the dev set. Heavy imports are local so the module imports without torch.
+
+    R4 hooks (defaults keep R2 behaviour): `train_recs` / `eval_recs` replace the manifest split (an empty `eval_recs` skips the
+    dev scoring), `augment(audio16k, rec) -> audio16k` is applied to training audio only, and `save_steps > 0` writes a
+    resumable checkpoint into `output` every that many steps (a re-run continues from the last one)."""
     import torch
     from peft import LoraConfig, get_peft_model
     from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments, WhisperForConditionalGeneration, WhisperProcessor
 
-    train_recs = select_hours(load_split(manifest, train_split), hours, seed)
-    eval_recs = load_split(manifest, eval_split)[:max_eval]
+    if train_recs is None:
+        train_recs = select_hours(load_split(manifest, train_split), hours, seed)
+    if eval_recs is None:
+        eval_recs = load_split(manifest, eval_split)[:max_eval]
     if not train_recs:
         raise SystemExit("no training records selected")
     ep, steps = plan_steps(len(train_recs), epochs, per_device_batch, grad_accum, min_steps)
@@ -225,7 +234,7 @@ def train(manifest: str, hours: float, output: str, base_model: str = DEFAULTS["
             return len(self.recs)
 
         def __getitem__(self, i):
-            return _featurize(processor, self.recs[i])
+            return _featurize(processor, self.recs[i], True, augment)
 
     def collate(batch):
         inputs = processor.feature_extractor.pad([{"input_features": b["input_features"]} for b in batch], return_tensors="pt")
@@ -243,11 +252,19 @@ def train(manifest: str, hours: float, output: str, base_model: str = DEFAULTS["
         warmup_steps=min(DEFAULTS["warmup_steps"], max(1, steps // 10)), num_train_epochs=ep, max_steps=max_steps,
         fp16=cuda, gradient_checkpointing=grad_checkpointing,
         gradient_checkpointing_kwargs={"use_reentrant": False} if grad_checkpointing else None,
-        logging_steps=25, save_strategy="no", report_to="none", remove_unused_columns=False,
+        logging_steps=25, save_strategy="steps" if save_steps else "no", save_steps=save_steps or 500, save_total_limit=1,
+        report_to="none", remove_unused_columns=False,
         label_names=["labels"], seed=seed, dataloader_num_workers=2 if cuda else 0)
     trainer = Seq2SeqTrainer(model=model, args=args, train_dataset=Dataset(train_recs), data_collator=collate)
     t0 = time.time()
-    result = trainer.train()
+    resume = None
+    if save_steps:
+        from transformers.trainer_utils import get_last_checkpoint
+
+        resume = get_last_checkpoint(output) if Path(output).is_dir() else None
+        if resume:
+            print(f"resuming from {resume}", flush=True)
+    result = trainer.train(resume_from_checkpoint=resume)
     train_s = time.time() - t0
     seen = len(train_recs) * ep if max_steps < 0 else max_steps * per_device_batch * grad_accum
     print(f"trained in {train_s / 60:.1f} min ({seen / max(train_s, 1e-9):.2f} utt/s measured)", flush=True)
@@ -256,8 +273,11 @@ def train(manifest: str, hours: float, output: str, base_model: str = DEFAULTS["
     processor.save_pretrained(output)
 
     t1 = time.time()
-    hyps = transcribe(model, processor, eval_recs)
-    sc = score_hyps([r["text"] for r in eval_recs], hyps)
+    if eval_recs:
+        hyps = transcribe(model, processor, eval_recs)
+        sc = score_hyps([r["text"] for r in eval_recs], hyps)
+    else:
+        sc = {"wer": None, "cer": None, "mer": None, "switch_point_error": None, "n_loop_collapsed": 0}
     summary = {
         "kind": "train_run", "hours_requested": hours, "hours_used": total_hours(train_recs),
         "n_train_utts": len(train_recs), "epochs": ep, "steps": int(result.global_step), "seed": seed,
@@ -268,6 +288,7 @@ def train(manifest: str, hours: float, output: str, base_model: str = DEFAULTS["
         "train_seconds": round(train_s, 1), "eval_seconds": round(time.time() - t1, 1),
         "measured_utt_per_s": round(seen / max(train_s, 1e-9), 3), "per_device_batch": per_device_batch,
         "grad_accum": grad_accum, "grad_checkpointing": grad_checkpointing, "lora": lora_config_kwargs(),
+        "augmented": augment is not None,
     }
     Path(output, "train_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     model = trainer = None  # free GPU memory before the next sweep point

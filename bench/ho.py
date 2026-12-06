@@ -3,7 +3,8 @@
     python -m bench.ho transcribe --runner chirp_3 --workers 4
     python -m bench.ho transcribe --runner whisper_small
     python -m bench.ho transcribe --runner h10 --model-dir data/models/h10-int8
-    python -m bench.ho score --runners <names>
+    python -m bench.ho transcribe --runner r4 --r4-model-dir data/models/r4-int8     # R4 adapter after the cloud export
+    python -m bench.ho score --runners <names>      # add r4 explicitly: it is not in the default list
 
 The audio, the manifest and the hypotheses are git-ignored (data/heldout, data/ho_cache): they are one person's voice and
 transcripts. Result files under results/heldout hold metrics only. This reuses bench.r1 (cache, retries, scoring) and only
@@ -33,12 +34,19 @@ H10_NOTE = ("h10 here is the merged LoRA adapter exported to CTranslate2 int8 an
             "(greedy, loops collapsed); the R2-test files for h10 are the HF fp16 adapter, so small differences are expected")
 
 
+R4_NAME = "whisper-small-lora-r4-ct2"
+R4_NOTE = ("r4 is the R4 adapter (diverse mixture + telephony/noise augmentation, docs/R4_PLAN.md) merged, exported to CTranslate2 "
+           "int8 and run with faster-whisper on CPU, same path as h10 (greedy, loops collapsed)")
+LOCAL = {"h10": (H10_NAME, "faster-whisper/whisper-small-lora-h10/ct2-int8/greedy"),
+         "r4": (R4_NAME, "faster-whisper/whisper-small-lora-r4/ct2-int8/greedy")}
+
+
 def build(name: str, cfg: dict, model_dir: str | None = None):
-    if name == "h10":
+    if name in LOCAL:
         if not model_dir:
-            raise SystemExit("--model-dir is required for h10")
+            raise SystemExit(f"--model-dir (or --r4-model-dir) is required for {name}")
         r = WhisperLocalRunner(size=str(model_dir), beam_size=1, temperature=0.0)
-        r.name, r.model_id = H10_NAME, "faster-whisper/whisper-small-lora-h10/ct2-int8/greedy"
+        r.name, r.model_id = LOCAL[name]
         return r
     return r1.build(name, cfg)
 
@@ -50,6 +58,7 @@ def main() -> None:
     ap.add_argument("--runners", nargs="*", default=None, help="default: chirp variants and gemini from config, whisper_small, h10")
     ap.add_argument("--conditions", nargs="*", default=r1.CONDITIONS)
     ap.add_argument("--model-dir", default="data/models/h10-int8")
+    ap.add_argument("--r4-model-dir", default="data/models/r4-int8")
     ap.add_argument("--out", default="results/heldout")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--config", default=None)
@@ -61,9 +70,10 @@ def main() -> None:
     if a.cmd == "score":
         runners = a.runners or [*get(cfg, "models.chirp_variants"), "gemini", "whisper_small", "h10"]
         r1.score(runners, records, a.conditions, Path(a.out), cfg, DATASET, experiment=EXPERIMENT, split=SPLIT,
-                 build_fn=lambda n, c: build(n, c, a.model_dir), local_names={"h10": H10_NAME}, notes={"h10": H10_NOTE})
+                 build_fn=lambda n, c: build(n, c, a.model_dir), local_names={"h10": H10_NAME, "r4": R4_NAME},
+                 notes={"h10": H10_NOTE, "r4": R4_NOTE})
         return
-    rn = build(a.runner, cfg, a.model_dir)
+    rn = build(a.runner, cfg, a.r4_model_dir if a.runner == "r4" else a.model_dir)
     costguard.enforce(estimate_cost([rn], records, a.conditions), a.approve, get(cfg, "cost.max_usd_without_approve"))
     resolve = make_resolver(DEGRADED)
     for cond in a.conditions:

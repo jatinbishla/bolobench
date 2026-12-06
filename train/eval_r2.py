@@ -376,8 +376,11 @@ def _hyp_path(hyp_dir: Path, runner: str, cond: str, split: str) -> Path:
 
 def run_all(*, test_records: list[dict], dev_records: list[dict], seen_test: set[str], seen_dev: set[str], degraded_dir: str | Path,
             adapters_dir: str | Path, out_dir: str | Path, base_model: str, plan: list[dict], expect: dict | None = None,
-            batch_size: int = 16, loader=None, log=print) -> dict:
-    """Decode every (runner, condition) in `plan`, write result JSONs and dev_rescore.json. Resumable at (runner, condition)."""
+            batch_size: int = 16, loader=None, log=print, extra_common: dict | None = None) -> dict:
+    """Decode every (runner, condition) in `plan`, write result JSONs and dev_rescore.json. Resumable at (runner, condition).
+
+    A plan item may carry its own `adapter` directory (R4 reuses this function); `extra_common` is merged into every result file
+    (R4 sets its experiment tag and notes there)."""
     from bench.results import now_utc, write_result
     from train.lora_whisper import score_hyps, transcribe
 
@@ -393,7 +396,7 @@ def run_all(*, test_records: list[dict], dev_records: list[dict], seen_test: set
     done_n, t_start = 0, time.time()
     for it in plan:
         runner, h = it["runner"], it["hours"]
-        adapter = None if h is None else Path(adapters_dir) / f"h{h:g}"
+        adapter = Path(it["adapter"]) if it.get("adapter") else (None if h is None else Path(adapters_dir) / f"h{h:g}")
         jobs = [(c, "test") for c in it["conditions"]] + ([("clean16k", "dev")] if dev_records else [])
         if adapter is not None and not (adapter / "adapter_config.json").exists():
             log(f"!! {runner}: no adapter at {adapter}; skipping this runner")
@@ -433,7 +436,11 @@ def run_all(*, test_records: list[dict], dev_records: list[dict], seen_test: set
                              "leakage": "leakage.json"}
                     if h is not None:
                         extra["adapter"] = {"hours_requested": h, "path": f"h{h:g}"}
-                    mid = f"{base_model}" + ("" if h is None else f"+lora-h{h:g}") + "/hf-transformers/greedy"
+                    elif adapter is not None:
+                        extra["adapter"] = {"path": str(adapter)}
+                    tag = "" if adapter is None else f"+lora-h{h:g}" if h is not None else f"+lora-{runner.rsplit('-', 1)[-1]}"
+                    mid = f"{base_model}{tag}/hf-transformers/greedy"
+                    extra |= extra_common or {}
                     res = build_result(runner=runner, model_id=mid, condition=cond, records=recs, raw_hyps=raw,
                                        decode_seconds=cached["decode_seconds"], seen_ids=seen_test, extra=extra)
                     write_result(rp, res)
