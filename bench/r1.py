@@ -126,7 +126,7 @@ def score(names: list[str], records: list[dict], conditions: list[str], out: Pat
             hyps = [textnorm.collapse_repeats(h) for h in raw_hyps]
             lat = [c[r["id"]]["latency_ms"] for r in records]
             m = metrics.compute_all(refs, hyps, [r.get("entities") or [] for r in records])
-            n_loops = sum(1 for a, b in zip(raw_hyps, hyps, strict=True) if a != b)
+            n_loops = sum(1 for a, b in zip(raw_hyps, hyps, strict=True) if a.split() != b.split())
             secs = sum(r["duration_s"] for r in records)
             extra = {"n_empty_hyp": sum(1 for h in hyps if not h.strip()), "n_loop_collapsed": n_loops}
             if n_loops:  # keep the uncollapsed numbers next to the reported ones
