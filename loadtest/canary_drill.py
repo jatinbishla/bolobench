@@ -84,10 +84,13 @@ def request_weight(prefix: str, pct: int, stable: str, canary: str, timeout_s: f
     b.blob(f"{pre.rstrip('/')}/req.json").upload_from_string(
         json.dumps({"seq": seq, "weight": pct, "stable": stable, "canary": canary}))
     deadline = time.monotonic() + timeout_s
-    ack = b.blob(f"{pre.rstrip('/')}/ack.json")
     while time.monotonic() < deadline:
-        if ack.exists() and json.loads(ack.download_as_text()).get("seq") == seq:
-            return
+        ack = b.get_blob(f"{pre.rstrip('/')}/ack.json")  # fresh metadata (generation) on every poll
+        try:
+            if ack is not None and json.loads(ack.download_as_text()).get("seq") == seq:
+                return
+        except ValueError:
+            pass
         time.sleep(2)
     raise TimeoutError("traffic actuator did not acknowledge the weight change")
 
