@@ -117,3 +117,14 @@ def test_canary_drill_window_attribution_and_rollback():
     weights = []
     outcome, _ = run_rollout(lambda: w, weights.append, Slo())
     assert outcome == "rolled_back" and weights == [10, 0]
+
+
+def test_canary_drill_requires_upload_when_run_as_job(monkeypatch):
+    import sys
+
+    from loadtest import canary_drill
+
+    monkeypatch.setattr(sys, "argv", ["canary_drill", "--endpoint", "http://x", "--audio-dir", "gs://b/audio", "--service", "s",
+                                      "--region", "r", "--stable", "a", "--canary", "b", "--execute"])
+    with pytest.raises(SystemExit):
+        canary_drill.main()

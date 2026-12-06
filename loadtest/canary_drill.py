@@ -113,9 +113,13 @@ def main() -> None:
     ap.add_argument("--max-windows", type=int, default=20)
     ap.add_argument("--out", default="results/p2")
     ap.add_argument("--upload-to", default=None)
+    ap.add_argument("--scenario", default=None, help="label stored in the result (for example 'healthy canary')")
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--config", default=None)
     a = ap.parse_args()
+    if a.execute and a.audio_dir.startswith("gs://") and not a.upload_to:
+        # A Cloud Run job's filesystem is discarded when the task ends: without --upload-to the result is lost.
+        ap.error("--upload-to gs://... is required when running as a job (the local --out directory is ephemeral)")
     slo = Slo.from_config(load_config(a.config))
     if not a.execute:
         print(f"dry run: steps {slo.steps}, windows of {a.window_seconds}s, {a.concurrency} workers; "
@@ -132,6 +136,17 @@ def main() -> None:
         print("canary warmed", flush=True)
     timeline: list[dict] = []
     state = {"weight": 0}
+    load = {"concurrency": a.concurrency, "window_seconds": a.window_seconds, "workload": f"{Path(a.audio_dir).name}, {len(files)} clips cycled"}
+
+    def save(outcome: str, decisions: list) -> Path:
+        res = {"schema_version": 1, "kind": "canary_drill", "platform": "cloud_run_l4", "outcome": outcome,
+               "scenario": a.scenario, "load": load,
+               "slo": slo.__dict__ | {"steps": list(slo.steps)}, "timeline": timeline,
+               "decisions": [d.__dict__ for d in decisions], "synthetic": False, "created_utc": now_utc()}
+        out = write_result(Path(a.out) / "canary_drill.json", res)
+        if a.upload_to:
+            upload_file(str(out), f"{a.upload_to.rstrip('/')}/canary_drill.json")
+        return out
 
     def set_weight(pct: int) -> None:
         state["weight"] = pct
@@ -150,16 +165,11 @@ def main() -> None:
         timeline.append({"t_utc": now_utc(), "weight": state["weight"], "canary": w.__dict__,
                          "stable_requests": window_for(rows, "stable").requests})
         print(timeline[-1], flush=True)
+        save("in_progress", [])  # a crash or timeout later still leaves the windows seen so far in the bucket
         return w
 
     outcome, decisions = run_rollout(observe, set_weight, slo, max_windows=a.max_windows)
-    res = {"schema_version": 1, "kind": "canary_drill", "platform": "cloud_run_l4", "outcome": outcome,
-           "slo": slo.__dict__ | {"steps": list(slo.steps)}, "timeline": timeline,
-           "decisions": [d.__dict__ for d in decisions], "synthetic": False, "created_utc": now_utc()}
-    out = write_result(Path(a.out) / "canary_drill.json", res)
-    print(out, outcome)
-    if a.upload_to:
-        upload_file(str(out), f"{a.upload_to.rstrip('/')}/canary_drill.json")
+    print(save(outcome, decisions), outcome)
 
 
 if __name__ == "__main__":
