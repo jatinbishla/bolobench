@@ -20,6 +20,7 @@ Times are UTC. Costs are computed from wall-clock durations, not read from the i
 | 12 | P2 serving: canary revision `-00003-tad` instance (fault-injected canary; shut down on revision swap) | 15:00:34 | 15:39:31 | L4, 38.95 min x $1.705/h | 1.107 |
 | 13 | P2 serving: canary revision `-00010-rid` instance (healthy canary; stopped by service delete) | 15:39:10 | 16:22:02 | L4, 42.87 min x $1.705/h | 1.218 |
 | 14 | P2 client jobs `bolobench-p2` x 5 executions (2 failed on actuator-ack bugs, 3 completed; CPU only, 4 vCPU / 8 GiB) | 15:01:54 | 16:21:03 | 3,555 s x (4 x 0.0000216 + 8 x 0.0000024) | 0.376 |
+| 15 | Cloud Build export of the R4 adapter (86ef5e51, success, 3 variants r4-int8 / r4-int8_float16 / r4-float16 in the models bucket; a first submit failed at source access, no build ran; retried with the source staged in the models bucket via `--gcs-source-staging-dir`) | 20:28:59 | 20:31:05 | E2_HIGHCPU_8, 2.09 min x 0.0162 | 0.034 |
 
 Notes on rows 9-14:
 - The service shape was read from the CreateService / ReplaceService audit entries: 8 vCPU / 32 GiB, 1 L4, cpu-throttling off, maxScale 1 (per revision), minScale 0, containerConcurrency 16. That is the `config.yaml` `cloud_run_l4_usd_per_hour: 1.705` shape (0.00022404 + 8 x 0.0000216 + 32 x 0.0000024 USD/s). It is not the 4 vCPU / 16 GiB shape ($1.256/h) used by the R3 job in rows 7-8, so service rows use $1.705/h.
@@ -34,10 +35,11 @@ Notes on rows 9-14:
 | Item | USD |
 |---|---|
 | Rows 1-8 (builds, export, R3) | 1.175 |
+| Row 15 (R4 export, Cloud Build CPU, counted under the same USD 12 cap) | 0.034 |
 | Rows 9, 11, 12, 13 (P1 + P2 L4 service instances, 170.28 instance-min at $1.705/h) | 4.839 |
 | Rows 10, 14 (P1/P2 client jobs) | 0.397 |
-| **Total computed** | **6.411** |
-| **Total in INR at Rs 92.44** | **Rs 592.6** |
+| **Total computed** | **6.445** |
+| **Total in INR at Rs 92.44** | **Rs 595.8** |
 
 This is computed from wall-clock durations and published prices. It is not an invoice; the billing export lags by about a day, so reconcile against the actual bill when it appears. It is under the USD 12 hard cap and the USD 11 stop threshold.
 
