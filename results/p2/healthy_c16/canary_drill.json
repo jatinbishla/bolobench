@@ -1,0 +1,109 @@
+{
+  "created_utc": "2026-12-06T15:59:37Z",
+  "decisions": [
+    {
+      "action": "hold",
+      "healthy": true,
+      "next_weight": null,
+      "reason": "healthy 1/3"
+    },
+    {
+      "action": "hold",
+      "healthy": true,
+      "next_weight": null,
+      "reason": "healthy 2/3"
+    },
+    {
+      "action": "hold",
+      "healthy": false,
+      "next_weight": null,
+      "reason": "only 49 requests, need 50"
+    },
+    {
+      "action": "promote",
+      "healthy": true,
+      "next_weight": 50,
+      "reason": "3 healthy windows"
+    },
+    {
+      "action": "rollback",
+      "healthy": false,
+      "next_weight": null,
+      "reason": "p95 4467 ms > SLO 3000 ms"
+    }
+  ],
+  "kind": "canary_drill",
+  "load": {
+    "concurrency": 16,
+    "window_seconds": 210,
+    "workload": "MUCS tel_mulaw, 50 clips cycled"
+  },
+  "outcome": "rolled_back",
+  "platform": "cloud_run_l4",
+  "scenario": "healthy canary, 16 client workers (saturating load)",
+  "schema_version": 1,
+  "slo": {
+    "availability_target": 0.995,
+    "fast_burn_threshold": 14.4,
+    "healthy_windows_to_promote": 3,
+    "latency_p95_ms": 3000,
+    "steps": [
+      10,
+      50,
+      100
+    ]
+  },
+  "synthetic": false,
+  "timeline": [
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 664.1756483499933,
+        "requests": 70
+      },
+      "stable_requests": 585,
+      "t_utc": "2026-12-06T15:44:28Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 811.6877264000038,
+        "requests": 63
+      },
+      "stable_requests": 566,
+      "t_utc": "2026-12-06T15:48:05Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 685.6837312000152,
+        "requests": 49
+      },
+      "stable_requests": 578,
+      "t_utc": "2026-12-06T15:51:41Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 697.0365531000307,
+        "requests": 55
+      },
+      "stable_requests": 578,
+      "t_utc": "2026-12-06T15:55:16Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 4466.681319999916,
+        "requests": 550
+      },
+      "stable_requests": 571,
+      "t_utc": "2026-12-06T15:59:13Z",
+      "weight": 50
+    }
+  ]
+}

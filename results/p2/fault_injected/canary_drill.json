@@ -15,8 +15,14 @@
     }
   ],
   "kind": "canary_drill",
+  "load": {
+    "concurrency": 16,
+    "window_seconds": 210,
+    "workload": "MUCS tel_mulaw, 50 clips cycled"
+  },
   "outcome": "rolled_back",
   "platform": "cloud_run_l4",
+  "scenario": "fault-injected canary (30% HTTP 500), 16 client workers",
   "schema_version": 1,
   "slo": {
     "availability_target": 0.995,
