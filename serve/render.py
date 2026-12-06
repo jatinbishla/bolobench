@@ -28,6 +28,7 @@ def default_values(cfg: dict) -> dict[str, str]:
         "MODEL_GCS_URI": f"gs://{get(cfg, 'buckets.models')}/serve/h10-int8",
         "CANARY_MODEL_GCS_URI": f"gs://{get(cfg, 'buckets.models')}/serve/h10-int8",
         "CONCURRENCY": "8",
+        "COMPUTE_TYPE": "int8_float16",
         "MAX_SCALE": "1",
         "CHAOS_ERROR_RATE": "0",
         "CHAOS_LATENCY_MS": "0",

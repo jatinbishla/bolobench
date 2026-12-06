@@ -33,7 +33,7 @@ spec:
             - {name: MODEL_ID, value: ${MODEL_ID_STABLE}}
             - {name: CHAOS_ERROR_RATE, value: "${CHAOS_ERROR_RATE}"}
             - {name: CHAOS_LATENCY_MS, value: "${CHAOS_LATENCY_MS}"}
-            - {name: COMPUTE_TYPE, value: int8_float16}
+            - {name: COMPUTE_TYPE, value: ${COMPUTE_TYPE}}
             - {name: DEVICE, value: cuda}
           resources:
             limits: {cpu: "8", memory: 32Gi, nvidia.com/gpu: "1"}

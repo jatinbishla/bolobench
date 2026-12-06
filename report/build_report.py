@@ -313,24 +313,49 @@ def r2_test_part(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[
 
 
 # ---- R3 ------------------------------------------------------------------------------------------------------
+R3_CONDITIONS = ["clean16k", "tel_mulaw", "tel_loss5", "tel_snr10"]
+
+
 def r3_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[str], list[str]]:
     lines = ["## R3. What does int8 cost in accuracy versus latency and memory?", ""]
     rs = [r for r in results if r.get("kind") == "r3"]
     if not rs:
         return lines + [PENDING, ""], [f"R3 (int8 accuracy vs latency): {PENDING}"]
-    pts = rs[-1]["points"]
-    lines += ["| Quantization | WER | p50 latency (ms) | p95 latency (ms) | Memory (MB) |", "|---|---|---|---|---|"]
-    lines += [f"| {p['quantization']} | {_pct(p['wer'])} | {p['latency_p50_ms']:.0f} | {p['latency_p95_ms']:.0f} | "
-              f"{p['memory_mb']:.0f} |" for p in pts]
+    labels = sorted({r["label"] for r in rs}, key=lambda x: (x.split("_")[-1], x))
+    by = {(r["label"], r["condition"]): r for r in rs}
+    conds = [c for c in R3_CONDITIONS if any((lb, c) in by for lb in labels)]
+    lines += ["Whisper-small + LoRA h10 merged and exported to CTranslate2, decoded with faster-whisper on a Cloud Run L4 "
+              "(greedy, language hi, same 500 test utterances and scoring as R1/R2). Latency is per request at concurrency 1.", "",
+              "| Variant | " + " | ".join(f"MER {c} (%)" for c in conds) + " | p50 clean (ms) | p95 clean (ms) | RTF clean | "
+              "GPU mem (MB) | Model size (MB) | Load (s) |",
+              "|---|" + "---|" * (len(conds) + 6)]
+    pts = []
+    for lb in labels:
+        cl = by.get((lb, conds[0]))
+        if not cl:
+            continue
+        mers = " | ".join(_pct(by[(lb, c)]["mer"]) if (lb, c) in by else "n/a" for c in conds)
+        lines.append(f"| {lb} | {mers} | {cl['latency_ms_p50']:.0f} | {cl['latency_ms_p95']:.0f} | {cl['rtf']:.3f} | "
+                     f"{cl['gpu_mem_mb_after'] or 0:.0f} | {cl['model_dir_mb']:.0f} | {cl['model_load_s']:.1f} |")
+        pts.append((lb, cl))
+    findings = []
+    ref = next((p for p in pts if p[0].startswith("float16")), None)
+    q8 = next((p for p in pts if p[0].startswith("int8_cuda") or p[0] == "int8_cuda"), None)
+    if ref and q8:
+        d = {c: 100 * (by[(q8[0], c)]["mer"] - by[(ref[0], c)]["mer"]) for c in conds if (q8[0], c) in by and (ref[0], c) in by}
+        findings.append("R3: int8 vs float16 on an L4 (clean MER %s vs %s): MER difference %s points per condition, p50 latency %.0f vs %.0f ms, "
+                        "model size %.0f vs %.0f MB." % (_pct(by[(q8[0], 'clean16k')]['mer']), _pct(by[(ref[0], 'clean16k')]['mer']),
+                        ", ".join(f"{c} {v:+.2f}" for c, v in d.items()), q8[1]['latency_ms_p50'], ref[1]['latency_ms_p50'],
+                        q8[1]['model_dir_mb'], ref[1]['model_dir_mb']))
     fig, ax = plt.subplots(figsize=(6, 4))
-    for p in pts:
-        ax.scatter(p["latency_p95_ms"], 100 * p["wer"], s=40 + p["memory_mb"] / 20)
-        ax.annotate(p["quantization"], (p["latency_p95_ms"], 100 * p["wer"]), textcoords="offset points", xytext=(5, 5))
-    ax.set_xlabel("p95 latency (ms)")
-    ax.set_ylabel("WER (%)")
-    ax.set_title("R3: accuracy vs latency (bubble = memory)")
+    for lb, cl in pts:
+        ax.scatter(cl["latency_ms_p95"], 100 * cl["mer"], s=40 + (cl["gpu_mem_mb_after"] or 0) / 10)
+        ax.annotate(lb, (cl["latency_ms_p95"], 100 * cl["mer"]), textcoords="offset points", xytext=(5, 5))
+    ax.set_xlabel("p95 latency, clean (ms)")
+    ax.set_ylabel("MER, clean (%)")
+    ax.set_title("R3: accuracy vs latency (bubble = GPU memory)")
     lines += ["", f"![R3]({rel}/{_save(fig, charts_dir, 'r3_accuracy_latency.png')})", ""]
-    return lines, ["R3: see accuracy-latency table in REPORT.md."]
+    return lines, findings or ["R3: see accuracy-latency table in REPORT.md."]
 
 
 # ---- P1 ------------------------------------------------------------------------------------------------------
