@@ -1,0 +1,324 @@
+{
+  "kind": "leakage",
+  "experiment": "R2-test",
+  "schema_version": 1,
+  "created_utc": "2026-12-06T11:18:38Z",
+  "method": {
+    "normalisation": "bench.textnorm.normalise_raw (exact_norm); normalise_canon, script-insensitive (exact_canon)",
+    "near_duplicate": "difflib ratio >= 0.85 on canonical tokens; candidates share >= half of the rarer tokens",
+    "seen_definition": "exact_canon or near duplicate in the h10 training text",
+    "scoring_subset": "unseen = not seen vs train h10; conservative for the smaller adapters (nested subsets)"
+  },
+  "train": {
+    "h1": {
+      "n_utts": 601,
+      "hours": 1.0
+    },
+    "h2": {
+      "n_utts": 1191,
+      "hours": 2.001
+    },
+    "h5": {
+      "n_utts": 3031,
+      "hours": 5.002
+    },
+    "h10": {
+      "n_utts": 6040,
+      "hours": 10.001
+    },
+    "archive_all": {
+      "n_utts": 52825
+    }
+  },
+  "r1_test_vs_train": {
+    "h1": {
+      "n_eval": 500,
+      "exact_norm": 6,
+      "exact_canon": 7,
+      "near_not_exact": 16,
+      "seen": 23,
+      "unseen": 477,
+      "pct_exact_norm": 1.2,
+      "pct_exact_canon": 1.4,
+      "pct_near_not_exact": 3.2,
+      "pct_seen": 4.6
+    },
+    "h2": {
+      "n_eval": 500,
+      "exact_norm": 12,
+      "exact_canon": 14,
+      "near_not_exact": 18,
+      "seen": 32,
+      "unseen": 468,
+      "pct_exact_norm": 2.4,
+      "pct_exact_canon": 2.8,
+      "pct_near_not_exact": 3.6,
+      "pct_seen": 6.4
+    },
+    "h5": {
+      "n_eval": 500,
+      "exact_norm": 29,
+      "exact_canon": 31,
+      "near_not_exact": 17,
+      "seen": 48,
+      "unseen": 452,
+      "pct_exact_norm": 5.8,
+      "pct_exact_canon": 6.2,
+      "pct_near_not_exact": 3.4,
+      "pct_seen": 9.6
+    },
+    "h10": {
+      "n_eval": 500,
+      "exact_norm": 44,
+      "exact_canon": 46,
+      "near_not_exact": 21,
+      "seen": 67,
+      "unseen": 433,
+      "pct_exact_norm": 8.8,
+      "pct_exact_canon": 9.2,
+      "pct_near_not_exact": 4.2,
+      "pct_seen": 13.4
+    },
+    "archive_all": {
+      "n_eval": 500,
+      "exact_norm": 205,
+      "exact_canon": 208,
+      "near_not_exact": 20,
+      "seen": 228,
+      "unseen": 272,
+      "pct_exact_norm": 41.0,
+      "pct_exact_canon": 41.6,
+      "pct_near_not_exact": 4.0,
+      "pct_seen": 45.6
+    }
+  },
+  "r2_dev_vs_train": {
+    "h1": {
+      "n_eval": 300,
+      "exact_norm": 5,
+      "exact_canon": 6,
+      "near_not_exact": 3,
+      "seen": 9,
+      "unseen": 291,
+      "pct_exact_norm": 1.67,
+      "pct_exact_canon": 2.0,
+      "pct_near_not_exact": 1.0,
+      "pct_seen": 3.0
+    },
+    "h2": {
+      "n_eval": 300,
+      "exact_norm": 9,
+      "exact_canon": 11,
+      "near_not_exact": 3,
+      "seen": 14,
+      "unseen": 286,
+      "pct_exact_norm": 3.0,
+      "pct_exact_canon": 3.67,
+      "pct_near_not_exact": 1.0,
+      "pct_seen": 4.67
+    },
+    "h5": {
+      "n_eval": 300,
+      "exact_norm": 17,
+      "exact_canon": 18,
+      "near_not_exact": 5,
+      "seen": 23,
+      "unseen": 277,
+      "pct_exact_norm": 5.67,
+      "pct_exact_canon": 6.0,
+      "pct_near_not_exact": 1.67,
+      "pct_seen": 7.67
+    },
+    "h10": {
+      "n_eval": 300,
+      "exact_norm": 22,
+      "exact_canon": 24,
+      "near_not_exact": 10,
+      "seen": 34,
+      "unseen": 266,
+      "pct_exact_norm": 7.33,
+      "pct_exact_canon": 8.0,
+      "pct_near_not_exact": 3.33,
+      "pct_seen": 11.33
+    },
+    "archive_all": {
+      "n_eval": 300,
+      "exact_norm": 66,
+      "exact_canon": 67,
+      "near_not_exact": 15,
+      "seen": 82,
+      "unseen": 218,
+      "pct_exact_norm": 22.0,
+      "pct_exact_canon": 22.33,
+      "pct_near_not_exact": 5.0,
+      "pct_seen": 27.33
+    }
+  },
+  "expected_checks": {
+    "dev_ids_sha1": "a1b31e32ab80",
+    "seed": 20261206,
+    "n_train_utts": {
+      "1": 601,
+      "2": 1191,
+      "5": 3031,
+      "10": 6040
+    },
+    "dev_mer": {
+      "zeroshot": 0.6919691969196919,
+      "1": 0.3418591859185919,
+      "2": 0.2896039603960396,
+      "5": 0.24532453245324531,
+      "10": 0.23597359735973597
+    }
+  },
+  "seen_ids": {
+    "r1_test": [
+      "103085_w5Jyq3XMbb3WwiKQ_0019",
+      "103085_w5Jyq3XMbb3WwiKQ_0039",
+      "103085_w5Jyq3XMbb3WwiKQ_0076",
+      "103725_UO5ZLDtkc8QMi9Hk_0047",
+      "103725_UO5ZLDtkc8QMi9Hk_0052",
+      "124478_x8iijxWeCf26KNpC_0075",
+      "124478_x8iijxWeCf26KNpC_0079",
+      "137494_fpL6MBSZsci9dyAn_0001",
+      "137494_fpL6MBSZsci9dyAn_0139",
+      "137494_fpL6MBSZsci9dyAn_0154",
+      "137494_fpL6MBSZsci9dyAn_0157",
+      "146881_TkzR0GrQyK0vSTuj_0063",
+      "146881_TkzR0GrQyK0vSTuj_0067",
+      "161768_ZQC2TFqLsvNDq9bP_0005",
+      "161768_ZQC2TFqLsvNDq9bP_0060",
+      "161768_ZQC2TFqLsvNDq9bP_0075",
+      "318923_NhV290ew2hDJfVqc_0106",
+      "318923_NhV290ew2hDJfVqc_0117",
+      "318923_NhV290ew2hDJfVqc_0119",
+      "323507_HgEJsLGKNWSFl8T7_0008",
+      "323507_HgEJsLGKNWSFl8T7_0016",
+      "323507_HgEJsLGKNWSFl8T7_0076",
+      "347099_K5BlLYB9ynemLTVa_0010",
+      "347099_K5BlLYB9ynemLTVa_0025",
+      "347099_K5BlLYB9ynemLTVa_0046",
+      "347099_K5BlLYB9ynemLTVa_0052",
+      "360746_4oLp3bc9OSJbDrwM_0030",
+      "360746_4oLp3bc9OSJbDrwM_0063",
+      "388577_LPGZ2Jo8uBX4sx76_0105",
+      "388577_LPGZ2Jo8uBX4sx76_0112",
+      "408467_5baFeyjOxK8JQnNG_0059",
+      "408467_5baFeyjOxK8JQnNG_0100",
+      "408467_5baFeyjOxK8JQnNG_0104",
+      "453832_n3lwFhZkSdbJkOa0_0113",
+      "478254_aVTioioyNUVPGF4t_0103",
+      "478254_aVTioioyNUVPGF4t_0136",
+      "478254_aVTioioyNUVPGF4t_0152",
+      "478254_aVTioioyNUVPGF4t_0154",
+      "478254_aVTioioyNUVPGF4t_0160",
+      "508088_RRrEfkw4Rh5TdJkS_0033",
+      "508088_RRrEfkw4Rh5TdJkS_0036",
+      "508088_RRrEfkw4Rh5TdJkS_0090",
+      "508088_RRrEfkw4Rh5TdJkS_0094",
+      "508088_RRrEfkw4Rh5TdJkS_0098",
+      "521245_Psh5UDSFbhWLZ3gk_0179",
+      "598753_406yMKxIdSDHRf8H_0013",
+      "598753_406yMKxIdSDHRf8H_0052",
+      "598753_406yMKxIdSDHRf8H_0110",
+      "610773_nImMxiSAAmCMR3yi_0068",
+      "610773_nImMxiSAAmCMR3yi_0083",
+      "610773_nImMxiSAAmCMR3yi_0084",
+      "610773_nImMxiSAAmCMR3yi_0085",
+      "628028_K8YJLqIcMPJ5GftE_0032",
+      "628028_K8YJLqIcMPJ5GftE_0150",
+      "628028_K8YJLqIcMPJ5GftE_0157",
+      "656144_VU6OA7HUqTpQNtm2_0132",
+      "656852_dNHXkqqVPqWYhzis_0039",
+      "656852_dNHXkqqVPqWYhzis_0049",
+      "791308_kGQKLyQ1HtnUNL1d_0014",
+      "791308_kGQKLyQ1HtnUNL1d_0118",
+      "791308_kGQKLyQ1HtnUNL1d_0122",
+      "791308_kGQKLyQ1HtnUNL1d_0123",
+      "834022_lHGLSlYIb1clRBRF_0089",
+      "847066_Bmcrju1ByfdrXE9P_0003",
+      "847066_Bmcrju1ByfdrXE9P_0020",
+      "847066_Bmcrju1ByfdrXE9P_0053",
+      "847066_Bmcrju1ByfdrXE9P_0054"
+    ],
+    "r2_dev": [
+      "100051_GigsEKRBMhvNwolC_0008",
+      "100051_GigsEKRBMhvNwolC_0020",
+      "100051_GigsEKRBMhvNwolC_0104",
+      "113086_x2kPwHs0vMsKFX3o_0049",
+      "113086_x2kPwHs0vMsKFX3o_0106",
+      "156792_RJ3w5nJdQZGfgJ6H_0088",
+      "156870_idPReRVLlCfGjTWX_0011",
+      "243106_QinvKfvxiOSgCZnC_0005",
+      "254595_FDBypaVFplHxtmil_0106",
+      "320706_m5VP8pQmzNMAxD8C_0055",
+      "320706_m5VP8pQmzNMAxD8C_0087",
+      "343487_yFmxLx7vcG509WHj_0099",
+      "353395_6spWbJWQGvifLYMD_0094",
+      "353395_6spWbJWQGvifLYMD_0095",
+      "391623_8TohVIHvfNddtPnO_0051",
+      "499411_ILNdBJeyg2jV0WUe_0040",
+      "499411_ILNdBJeyg2jV0WUe_0112",
+      "524881_v5qAbD2G6d7ZnfiB_0146",
+      "525659_ndJFyN8ng4riJfq9_0024",
+      "525659_ndJFyN8ng4riJfq9_0099",
+      "533956_I1aA3MN1pwNgy5Iu_0090",
+      "658158_lm1lnQAWJU9qvDn0_0004",
+      "665639_adZ6ee9XYNoR4VE8_0106",
+      "665639_adZ6ee9XYNoR4VE8_0150",
+      "682118_mb9MHVeHzYnGkDaV_0090",
+      "726751_K7LVaBxOonLQerrX_0096",
+      "802880_zvNpT1LkPfS71WxZ_0108",
+      "802880_zvNpT1LkPfS71WxZ_0109",
+      "818249_hbTLEoZb2P42vZ0X_0073",
+      "876898_RyQSvr4r4iAMTYXq_0070",
+      "890036_KydV09sMMikkOPIM_0010",
+      "890036_KydV09sMMikkOPIM_0098",
+      "890036_KydV09sMMikkOPIM_0099",
+      "955357_ojj2CCqGA5kWXWhs_0026"
+    ]
+  },
+  "seen_examples_r1_test": [
+    {
+      "id": "103085_w5Jyq3XMbb3WwiKQ_0019",
+      "text": "जैसे जैसे हम इन tutorial में आगे बढ़ेंगे इन sections को विस्तार में देखेंगे",
+      "exact_norm": true,
+      "exact_canon": true,
+      "near": false,
+      "best_ratio": 1.0
+    },
+    {
+      "id": "103085_w5Jyq3XMbb3WwiKQ_0039",
+      "text": "text की एक line चुनें text format टूलबार में font type को albany से arial black में बदलें",
+      "exact_norm": true,
+      "exact_canon": true,
+      "near": false,
+      "best_ratio": 1.0
+    },
+    {
+      "id": "103085_w5Jyq3XMbb3WwiKQ_0076",
+      "text": "हमसे जुड़ने के लिए धन्यवाद",
+      "exact_norm": true,
+      "exact_canon": true,
+      "near": false,
+      "best_ratio": 1.0
+    },
+    {
+      "id": "103725_UO5ZLDtkc8QMi9Hk_0047",
+      "text": "spoken tutorial project team spoken tutorials का उपयोग करके कार्यशालाएं चलाती है",
+      "exact_norm": true,
+      "exact_canon": true,
+      "near": false,
+      "best_ratio": 1.0
+    },
+    {
+      "id": "103725_UO5ZLDtkc8QMi9Hk_0052",
+      "text": "iit iit टी बॉम्बे से मैं श्रुति आर्य आपसे विदा लेती हूँ हमसे जुड़ने के लिए धन्यवाद",
+      "exact_norm": false,
+      "exact_canon": false,
+      "near": true,
+      "best_ratio": 0.8823529411764706
+    }
+  ],
+  "train_source": "rebuilt from the train archive"
+}

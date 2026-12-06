@@ -1,0 +1,98 @@
+{
+  "adapter": {
+    "hours_requested": 10,
+    "path": "h10"
+  },
+  "audio_seconds": 2942.36,
+  "base_model": "openai/whisper-small",
+  "condition": "tel_snr10",
+  "cost_usd": 0.0,
+  "created_utc": "2026-12-06T11:29:33Z",
+  "dataset": "mucs2021_hi_en_test_subset500",
+  "decode_seconds": 162.2,
+  "decoding": "greedy (num_beams=1, no temperature fallback), language=hi, repetition loops collapsed (as R1); HF transformers, fp32 weights + fp16 autocast",
+  "experiment": "R2-test",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 324.406813621521,
+    "p50": 275.63487610414853,
+    "p95": 606.3967274291267
+  },
+  "latency_note": "batched Colab T4 decode, time shared out by audio duration; not comparable to R1 latencies",
+  "leakage": "leakage.json",
+  "metrics": {
+    "cer": 0.4721805698050667,
+    "entity_error": {
+      "missed": 24,
+      "rate": 0.4897959183673469,
+      "ref_entities": 49
+    },
+    "mer": 0.5296058057067459,
+    "n_utterances": 500,
+    "per_language_error": {
+      "en": {
+        "errors": 981,
+        "rate": 0.6169811320754717,
+        "ref_words": 1590
+      },
+      "hi": {
+        "errors": 2195,
+        "rate": 0.49548532731376976,
+        "ref_words": 4430
+      },
+      "num": {
+        "errors": 35,
+        "rate": 0.813953488372093,
+        "ref_words": 43
+      }
+    },
+    "ref_words": 6063,
+    "switch_point_detail": {
+      "errors": 1738,
+      "n_switches": 1647,
+      "rate": 0.48628987129266926,
+      "ref_words": 3574
+    },
+    "switch_point_error": 0.48628987129266926,
+    "wer": 0.5721589971961075
+  },
+  "metrics_without_loop_collapse": {
+    "cer": 0.5451424512666719,
+    "mer": 0.5922810489856507,
+    "switch_point_error": 0.5279798545047566,
+    "wer": 0.6348342404750124
+  },
+  "model_id": "openai/whisper-small+lora-h10/hf-transformers/greedy",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 20,
+  "n_utterances": 500,
+  "rtf": 0.0551269752208297,
+  "runner": "whisper-small-lora-h10",
+  "schema_version": 1,
+  "seen_text": {
+    "cer": 0.4588670651864503,
+    "mer": 0.5353658536585366,
+    "n_empty_hyp": 0,
+    "n_loop_collapsed": 0,
+    "n_utterances": 67,
+    "switch_point_error": 0.4898876404494382,
+    "wer": 0.552439024390244
+  },
+  "split": "test",
+  "synthetic": false,
+  "unseen_text": {
+    "cer": 0.4743231481057309,
+    "mer": 0.5287049399198932,
+    "metrics_without_loop_collapse": {
+      "cer": 0.559026982454533,
+      "mer": 0.6011825290864009,
+      "switch_point_error": 0.5333972515180568,
+      "wer": 0.6477207705512111
+    },
+    "n_empty_hyp": 0,
+    "n_loop_collapsed": 20,
+    "n_utterances": 433,
+    "switch_point_error": 0.4857782038990093,
+    "wer": 0.5752431813847034
+  }
+}
