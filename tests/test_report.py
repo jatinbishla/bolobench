@@ -15,11 +15,11 @@ def test_empty_results_are_all_placeholders(tmp_path):
     readme = tmp_path / "README.md"
     readme.write_text(f"x\n{br.START}\nold\n{br.END}\ny\n")
     text = br.build(tmp_path / "none", tmp_path / "REPORT.md", tmp_path / "charts", readme)
-    assert text.splitlines().count(br.PENDING) == 6
+    assert text.splitlines().count(br.PENDING) == 7
     assert not list((tmp_path / "charts").glob("*.png")) if (tmp_path / "charts").exists() else True
     body = readme.read_text()
     assert "old" not in body and body.startswith("x\n") and body.endswith("y\n")
-    assert body.count("pending first run") == 6
+    assert body.count("pending first run") == 7
 
 
 def test_no_numbers_invented_when_empty(tmp_path):
@@ -74,7 +74,7 @@ def test_r2_r3_p1_p2_sections(tmp_path):
 
 def test_json_files_without_kind_ignored(tmp_path):
     (tmp_path / "x.json").write_text(json.dumps({"hello": 1}))
-    assert br.build(tmp_path, tmp_path / "R.md", tmp_path / "c", None).splitlines().count(br.PENDING) == 6
+    assert br.build(tmp_path, tmp_path / "R.md", tmp_path / "c", None).splitlines().count(br.PENDING) == 7
 
 
 def _r2_files(r, with_leak=True):
@@ -161,3 +161,48 @@ def test_ho_section_is_separate_from_r1_and_ranks_by_mer(tmp_path):
 def test_ho_pending_without_results(tmp_path):
     text = br.build(tmp_path / "none", tmp_path / "R.md", tmp_path / "c", None)
     assert "HO (held-out set recorded by the author): pending first run" in text
+
+
+def _r4_files(r, ho_r4_clean=0.18, verdict=True):
+    def put(name, row):
+        write_result(r / name, row)
+
+    for cond, (r4, h10) in {"clean16k": (0.30, 0.34), "tel_mulaw": (0.35, 0.40)}.items():
+        put(f"r4t_{cond}.json", {**bench("whisper-small-lora-r4", cond, r4 + 0.05, r4), "experiment": "R4-test",
+                                 "unseen_text": {"mer": r4 + 0.02, "n_utterances": 433}})
+        put(f"h10t_{cond}.json", {**bench("whisper-small-lora-h10", cond, h10 + 0.05, h10), "experiment": "R2-test"})
+        put(f"g_{cond}.json", bench("gemini", cond, 0.4, 0.36))
+    for cond, (r4, h10) in {"clean16k": (ho_r4_clean, 0.256), "tel_mulaw": (0.24, 0.33), "tel_snr10": (0.40, 0.656)}.items():
+        put(f"ho_r4_{cond}.json", _ho("whisper-small-lora-r4-ct2", cond, r4))
+        put(f"ho_h10_{cond}.json", _ho("whisper-small-lora-h10-ct2", cond, h10))
+        put(f"ho_g_{cond}.json", _ho("gemini", cond, 0.10))
+    put("dev.json", {"kind": "r4_dev", "models": {
+        "whisper-small-lora-r4": {"mucs": {"mer": 0.229, "n_utterances": 300}, "fleurs": {"mer": 0.22, "n_utterances": 200}},
+        "whisper-small-lora-h10": {"mucs": {"mer": 0.236, "n_utterances": 300}, "fleurs": {"mer": 0.33, "n_utterances": 200}}}})
+    put("lk.json", {"kind": "r4_heldout_leakage", "n_heldout": 175, "n_train_texts": 11097, "n_hits": 0})
+    put("lk2.json", {"kind": "r4_leakage", "r1_test_vs_r4_train": {"n_eval": 500, "pct_exact_canon": 9.2, "pct_seen": 13.4, "unseen": 433}})
+    put("sweep.json", {"kind": "sweep", "baseline": {"wer": 0.8, "mer": 0.69, "switch_point_error": 0.6}, "points": [{"hours": 10, "wer": 0.4, "mer": 0.3}]})
+
+
+def test_r4_section_tables_leakage_verdict_and_isolation_from_r1(tmp_path):
+    from bench import r4_verdict
+
+    r = tmp_path / "r"
+    _r4_files(r)
+    write_result(r / "verdict.json", r4_verdict.compute(__import__("bench.results", fromlist=["x"]).load_results(r)))
+    text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
+    assert "whisper-small-lora-r4 |" not in text.split("## HO")[0]  # R4-test rows never reach the R1 table
+    sec = text.split("## R4")[1]
+    assert "| clean16k | 30.0 | 34.0 | 36.0 |" in sec
+    assert "| clean16k | 18.0 | 25.6 |" in sec
+    assert "| mucs | 300 | 22.9 | 23.6 | 69.0 |" in sec and "| fleurs | 200 | 22.0 | 33.0 | not measured |" in sec
+    assert "0 of 175 held-out texts match" in sec and "9.2% exact, 13.4%" in sec
+    assert "**Verdict: success." in sec
+    assert "int8 on CPU (like-for-like)" in sec and "HF Transformers fp16" in sec
+    assert (tmp_path / "c" / "r4_heldout_mer.png").exists() and (tmp_path / "c" / "r4_mucs_test_mer.png").exists()
+    assert "R4 verdict against docs/R4_PLAN.md: success" in text
+
+
+def test_r4_pending_without_results(tmp_path):
+    text = br.build(tmp_path / "none", tmp_path / "R.md", tmp_path / "c", None)
+    assert "R4 (diverse data + augmentation): pending first run" in text

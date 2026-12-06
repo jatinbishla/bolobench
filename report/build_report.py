@@ -31,11 +31,12 @@ def _pct(x) -> str:
 R2_TEST = "R2-test"  # experiment tag of the Whisper/LoRA runs on the R1 test subset (train/eval_r2.py); kept out of the R1 table
 
 
+R4_TEST = "R4-test"  # experiment tag of the R4 adapter on the R1 test subset (train/eval_r2.py via the R4 Colab cell)
 HO = "HO"  # experiment tag of the author-recorded held-out set (bench/ho.py); its own section, never part of R1
 
 
 def _bench(results: list[dict], split: str) -> list[dict]:
-    return [r for r in results if r.get("kind") == "bench" and r.get("split") == split and r.get("experiment") not in (R2_TEST, HO)]
+    return [r for r in results if r.get("kind") == "bench" and r.get("split") == split and r.get("experiment") not in (R2_TEST, R4_TEST, HO)]
 
 
 def _ho_rows(results: list[dict]) -> list[dict]:
@@ -312,6 +313,138 @@ def r2_test_part(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[
     return lines, findings
 
 
+# ---- R4 ------------------------------------------------------------------------------------------------------
+R4_CONDITIONS = ["clean16k", "tel_mulaw", "tel_loss5", "tel_snr10"]
+R4_HO = "whisper-small-lora-r4-ct2"
+H10_HO = "whisper-small-lora-h10-ct2"
+R4_T, H10_T = "whisper-small-lora-r4", "whisper-small-lora-h10"
+R4_DEV_SOURCES = ["mucs", "indicvoices", "kathbath", "fleurs"]
+
+
+def _grouped_bars(ax, groups: list[str], series: list[tuple[str, dict]], title: str) -> None:
+    w = 0.8 / max(1, len(series))
+    for i, (label, vals) in enumerate(series):
+        ax.bar([j + i * w for j in range(len(groups))], [100 * vals[g] if vals.get(g) is not None else 0 for g in groups], w, label=label)
+    ax.set_xticks([j + 0.4 - w / 2 for j in range(len(groups))], groups, rotation=20, ha="right")
+    ax.set_ylabel("MER (%)")
+    ax.set_title(title)
+    ax.legend(fontsize=7)
+
+
+def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[str], list[str]]:
+    lines = ["## R4. Does diverse speech plus telephony and noise augmentation close the held-out gap?", ""]
+    test_rows = [r for r in results if r.get("kind") == "bench" and r.get("experiment") == R4_TEST]
+    ho_rows = [r for r in _ho_rows(results) if r["runner"] == R4_HO]
+    if not (test_rows or ho_rows):
+        return lines + [PENDING, ""], [f"R4 (diverse data + augmentation): {PENDING}"]
+    findings: list[str] = []
+    lines += ["Whisper-small + LoRA on a 22 h mixture (MUCS 10 h as in h10, IndicVoices, Kathbath, FLEURS) with on-the-fly telephony "
+              "and noise augmentation; plan and criteria fixed in `docs/R4_PLAN.md` before the run. The telephony conditions are inside "
+              "the augmentation family on purpose, so `tel_*` results are in-family, not proof of robustness to an unseen codec.", ""]
+    # MUCS R1 test subset
+    r4t = {(r["runner"], r["condition"]): r for r in test_rows}
+    h10t = {(r["runner"], r["condition"]): r for r in _r2_test_rows(results) if r["runner"] == H10_T}
+    cloud = {(r["runner"], r["condition"]): r for r in _bench(results, "test") if "gemini" in r["runner"] or "chirp" in r["runner"]}
+    cloud_names = sorted({rn for rn, _ in cloud})
+    if test_rows:
+        lines += ["### MUCS R1 test subset (500 utterances)", "",
+                  "R4 and h10 are HF Transformers fp16 (Colab T4); Gemini and Chirp are the R1 runs. MER in percent. The last column is "
+                  "R4's MER on the utterances whose text is not in the R4 training text (n in brackets).", "",
+                  "| Condition | R4 | h10 | " + " | ".join(cloud_names) + " | R4 on unseen text (n) |",
+                  "|---|---|---|" + "---|" * len(cloud_names) + "---|"]
+        conds = [c for c in R4_CONDITIONS if (R4_T, c) in r4t]
+        for c in conds:
+            lines.append(f"| {c} | {_mer(r4t.get((R4_T, c)))} | {_mer(h10t.get((H10_T, c)))} | "
+                         + " | ".join(_mer(cloud.get((rn, c))) for rn in cloud_names) + f" | {_mer_n(r4t[(R4_T, c)].get('unseen_text'))} |")
+        lines.append("")
+        fig, ax = plt.subplots(figsize=(9, 4))
+        series = [("R4 (fp16)", {c: r4t[(R4_T, c)]["metrics"]["mer"] for c in conds}),
+                  ("h10 (fp16)", {c: h10t[(H10_T, c)]["metrics"]["mer"] for c in conds if (H10_T, c) in h10t})]
+        series += [(rn, {c: cloud[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in cloud}) for rn in cloud_names]
+        _grouped_bars(ax, conds, series, "R4: MER by condition, MUCS R1 test subset")
+        lines += [f"![R4 MUCS test]({rel}/{_save(fig, charts_dir, 'r4_mucs_test_mer.png')})", ""]
+        if (R4_T, "clean16k") in r4t:
+            top = r4t[(R4_T, "clean16k")]
+            findings.append(f"R4 on the MUCS R1 test subset (clean16k, fp16): MER {_mer(top)}% vs h10 {_mer(h10t.get((H10_T, 'clean16k')))}%"
+                            + (f"; Gemini {_mer(cloud.get(('gemini', 'clean16k')))}%" if ("gemini", "clean16k") in cloud else "") + ".")
+    # per-source dev
+    devs = [r for r in results if r.get("kind") == "r4_dev"]
+    if devs:
+        models = devs[-1]["models"]
+        sweeps = [r for r in results if r.get("kind") == "sweep" and r.get("baseline")]
+        zs = sweeps[-1]["baseline"]["mer"] if sweeps else None
+        lines += ["### Dev MER per source (speaker-disjoint dev sets, HF fp16)", "",
+                  "| Source | dev n | R4 MER | h10 MER | Zero-shot MER |", "|---|---|---|---|---|"]
+        for src in R4_DEV_SOURCES:
+            a, b = models.get(R4_T, {}).get(src), models.get(H10_T, {}).get(src)
+            if a:
+                lines.append(f"| {src} | {a['n_utterances']} | {_pct(a['mer'])} | {_pct(b['mer']) if b else 'n/a'} | "
+                             f"{_pct(zs) if src == 'mucs' else 'not measured'} |")
+        lines += ["", "Zero-shot dev MER exists only for MUCS (the R2 sweep baseline); no zero-shot score was measured for the other "
+                  "three sources. h10 never saw them, so its large losses there are expected.", ""]
+    # held-out
+    if ho_rows:
+        idx = {(r["runner"], r["condition"]): r for r in _ho_rows(results)}
+        others = [("whisper-small", "zero-shot"), ("gemini", "Gemini"), ("chirp_2", "Chirp 2"), ("chirp_3", "Chirp 3")]
+        others = [(rn, lb) for rn, lb in others if any(k[0] == rn for k in idx)]
+        n = ho_rows[0].get("n_utterances")
+        lines += [f"### Held-out set ({n} utterances, one speaker)", "",
+                  "R4 and h10 are both CTranslate2 int8 on CPU (like-for-like); the other columns are the HO runs. MER in percent.", "",
+                  "| Condition | R4 (ct2 int8) | h10 (ct2 int8) | " + " | ".join(lb for _, lb in others) + " |",
+                  "|---|---|---|" + "---|" * len(others)]
+        conds = [c for c in R4_CONDITIONS if (R4_HO, c) in idx]
+        for c in conds:
+            lines.append(f"| {c} | {_mer(idx[(R4_HO, c)])} | {_mer(idx.get((H10_HO, c)))} | "
+                         + " | ".join(_mer(idx.get((rn, c))) for rn, _ in others) + " |")
+        lines.append("")
+        fig, ax = plt.subplots(figsize=(9, 4))
+        series = [("R4 (int8)", {c: idx[(R4_HO, c)]["metrics"]["mer"] for c in conds}),
+                  ("h10 (int8)", {c: idx[(H10_HO, c)]["metrics"]["mer"] for c in conds if (H10_HO, c) in idx})]
+        series += [(lb, {c: idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in idx}) for rn, lb in others]
+        _grouped_bars(ax, conds, series, "R4: MER by condition, author-recorded held-out set")
+        lines += [f"![R4 held-out]({rel}/{_save(fig, charts_dir, 'r4_heldout_mer.png')})", ""]
+        parts = [f"{c} {_mer(idx[(R4_HO, c)])}% (h10 {_mer(idx.get((H10_HO, c)))}%)" for c in conds]
+        gem = _mer(idx.get(("gemini", "clean16k")))
+        findings.append(f"R4 on the {n}-utterance held-out set, MER (h10 in brackets, both CT2 int8): " + ", ".join(parts)
+                        + (f"; Gemini clean16k {gem}%." if gem != "n/a" else "."))
+    # leakage
+    lk = [r for r in results if r.get("kind") == "r4_heldout_leakage"]
+    tl = [r for r in results if r.get("kind") == "r4_leakage"]
+    if lk or tl:
+        lines += ["### Leakage checks", ""]
+        if lk:
+            x = lk[-1]
+            lines.append(f"- Held-out text in training: {x['n_hits']} of {x['n_heldout']} held-out texts match any of the "
+                         f"{x['n_train_texts']} R4 training texts (exact or near duplicate).")
+        if tl:
+            x = tl[-1]["r1_test_vs_r4_train"]
+            lines.append(f"- MUCS R1 test text in R4 training text: {x['pct_exact_canon']}% exact, {x['pct_seen']}% counting near "
+                         f"duplicates ({x['unseen']} of {x['n_eval']} utterances unseen); the unseen-text MER is in the MUCS table.")
+        lines.append("")
+        if lk:
+            findings.append(f"R4 leakage: {lk[-1]['n_hits']} of {lk[-1]['n_heldout']} held-out texts appear in the R4 training text.")
+    # verdict
+    vs = [r for r in results if r.get("kind") == "r4_verdict"]
+    if vs:
+        v = vs[-1]
+        lines += ["### Verdict against the plan's success criteria", "",
+                  "| Criterion | Value | Limit | h10 | Result |", "|---|---|---|---|---|"]
+        for c in v["criteria"]:
+            if "value" not in c:
+                continue
+            res = {True: "pass", False: "fail", None: "n/a"}[c["pass"]]
+            ref = c.get("reference", {}).get("h10")
+            lines.append(f"| {c['id']}. {c['criterion']} | {c['value']} | at most {c['limit']} | {ref if ref is not None else 'n/a'} | {res} |")
+        c4 = next((c for c in v["criteria"] if c["id"] == "4"), None)
+        if c4:
+            lines.append(f"| 4. {c4['criterion']} | {', '.join(f'{k} {x}' for k, x in c4['dev_mer_r4'].items())} | below zero-shot where measured "
+                         f"({', '.join(c4['zero_shot_dev_mer_available_for']) or 'none'}) | n/a | {({True: 'pass', False: 'fail', None: 'n/a'})[c4['pass']]} |")
+        lines += ["", f"**Verdict: {v['verdict']}.** {v['definition']}", "", v["precision_note"], ""]
+        failed = [c["id"] for c in v["criteria"] if c.get("pass") is False]
+        findings.append(f"R4 verdict against docs/R4_PLAN.md: {v['verdict']}" + (f" (criteria not met: {', '.join(failed)})" if failed else "") + ".")
+    return lines, findings
+
+
 # ---- R3 ------------------------------------------------------------------------------------------------------
 R3_CONDITIONS = ["clean16k", "tel_mulaw", "tel_loss5", "tel_snr10"]
 
@@ -483,7 +616,7 @@ def build(results_dir: str | Path = "results", out: str | Path = "REPORT.md", ch
               "check `prices_verified` before quoting them.", "",
               f"Result files read: {len(results)}.", ""]
     body, findings = [], []
-    for fn in (r1_section, ho_section, r2_section, r3_section, p1_section, p2_section):
+    for fn in (r1_section, ho_section, r2_section, r3_section, p1_section, p2_section, r4_section):
         b, f = fn(results, charts_dir, rel)
         body += b
         findings += f

@@ -110,7 +110,7 @@ Filled in by `make report` from committed result files. R1 ran on a seeded 500-u
 
 <!-- FINDINGS:START -->
 - R1: lowest clean16k MER on `test` is gemini at 35.6% (switch-point error 28.1%).
-- On a held-out set of 175 utterances recorded by the author (12 min, one speaker): on clean16k by MER: gemini 9.6%, chirp_2 13.3%, chirp_3 13.6%, whisper-small-lora-h10-ct2 25.6%, whisper-small 43.2%; on tel_mulaw by MER: gemini 10.2%, chirp_2 13.4%, chirp_3 13.6%, whisper-small-lora-h10-ct2 32.9%, whisper-small 48.4%.
+- On a held-out set of 175 utterances recorded by the author (12 min, one speaker): on clean16k by MER: gemini 9.6%, chirp_2 13.3%, chirp_3 13.6%, whisper-small-lora-r4-ct2 19.0%, whisper-small-lora-h10-ct2 25.6%, whisper-small 43.2%; on tel_mulaw by MER: gemini 10.2%, chirp_2 13.4%, chirp_3 13.6%, whisper-small-lora-r4-ct2 21.0%, whisper-small-lora-h10-ct2 32.9%, whisper-small 48.4%.
 - R2 (dev set, held-out train speakers): Whisper-small zero-shot MER 69.2% (WER 81.5%) becomes 23.6% (WER 28.6%) after LoRA on 10.0 h of MUCS train.
 - R2 leakage caveat: 9.2% of the 500 R1-test references appear verbatim (normalised) in the h10 training text, 13.4% counting near duplicates; for the R2 dev set it is 8.0% and 11.33%. Scores on the unseen-text subset are reported next to the full ones.
 - R2 on the R1 test subset (clean16k, 500 utterances, same metric as R1): Whisper-small MER 81.1% zero-shot -> 33.9% with h10 LoRA; cloud models: chirp_2 38.7%, chirp_3 37.8%, gemini 35.6%.
@@ -121,6 +121,10 @@ Filled in by `make report` from committed result files. R1 ran on a seeded 500-u
 - P2 (fault-injected canary (30% HTTP 500), 16 client workers; Cloud Run revisions, 10/50/100% traffic steps): outcome `rolled_back` after 2 observation windows, worst canary error ratio 0.29, rollback reason: fast burn 47.8x >= 14.4x.
 - P2 (healthy canary, 16 client workers (saturating load); Cloud Run revisions, 10/50/100% traffic steps): outcome `rolled_back` after 5 observation windows, worst canary error ratio 0.00, rollback reason: p95 4467 ms > SLO 3000 ms.
 - P2 caveats: the faulty canary is the same checkpoint with 30% of requests made to fail (fault injection), not a worse model, so it shows the rollback mechanics rather than quality-regression detection. The healthy control also rolled back (p95 4467 ms > SLO 3000 ms) under saturating client load, so the p95 SLO is tight for one L4 at that concurrency; a lower-concurrency control was run but its result file was lost with the job.
+- R4 on the MUCS R1 test subset (clean16k, fp16): MER 32.5% vs h10 33.9%; Gemini 35.6%.
+- R4 on the 175-utterance held-out set, MER (h10 in brackets, both CT2 int8): clean16k 19.0% (h10 25.6%), tel_mulaw 21.0% (h10 32.9%), tel_loss5 22.4% (h10 32.0%), tel_snr10 51.3% (h10 65.6%); Gemini clean16k 9.6%.
+- R4 leakage: 0 of 175 held-out texts appear in the R4 training text.
+- R4 verdict against docs/R4_PLAN.md: partial (criteria not met: 2b).
 <!-- FINDINGS:END -->
 
 ## Layout
