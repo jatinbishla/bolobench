@@ -109,3 +109,25 @@ R1 latencies are wall-clock per request measured while three cloud runners and t
 slow uplink and one throttled CPU. Cloud latencies include upload queueing (p95 of minutes at times) and local Whisper
 latencies include CPU contention. Use them only to see that something was slow, not to compare models; P1 measures
 latency properly.
+
+## HO: the author-recorded held-out set
+
+`bench/ho.py` runs the R1 runners and the same metrics on 175 utterances (11.9 minutes, one speaker) recorded by the author
+and never used in training. Audio, manifest and hypotheses stay local (`data/heldout/`, `data/ho_cache/`, both git-ignored);
+the files in `results/heldout/` hold metrics only and carry `experiment: HO`, `split: author_heldout`. Decoding is as in R1
+(Whisper greedy, no fallback, repetition loops collapsed; Chirp 3 in `eu` with `hi-IN` + `en-IN`, Chirp 2 in
+`asia-southeast1` with `hi-IN`; Gemini as in `config.yaml`). The fine-tuned model here (`whisper-small-lora-h10-ct2`) is the
+merged h10 LoRA exported to CTranslate2 int8 and run with faster-whisper on CPU; the R2-test files for h10 are the HF fp16
+adapter, so small differences between the two are expected.
+
+**Normalisation spot-check (10 transcripts per runner, clean).** No change made. The references mix scripts per word
+(`kitni der se wait kar raha hoon` romanised, `कितने बजे तक office` mixed), and the cross-script pairing from R1 gives credit
+for `ऑफिस`/`office` and `क्लाइंट`/`client`. Residual mismatches affect every runner alike and are recognition-independent:
+a Devanagari number word in the reference against digits in the hypothesis (`पंद्रह` vs `15`, every runner writes digits), and
+loanword spellings whose consonant skeletons differ (`प्रपोजल` vs `proposal`). Romanised-Hindi references against Devanagari
+output (`poocha` vs `पूछा`) are normally matched by the coarse transliteration and sometimes not. None of this was clearly
+unfair to one runner, so nothing was re-scored.
+
+**Read WER with care here.** Raw WER and CER are script-sensitive, and this set mixes Latin and Devanagari in the reference
+with no fixed convention, so WER is 45 to 65 percent even for runners whose MER is 10 to 14 percent. Use MER and
+switch-point for comparisons, as in R1.

@@ -110,6 +110,7 @@ Filled in by `make report` from committed result files. R1 ran on a seeded 500-u
 
 <!-- FINDINGS:START -->
 - R1: lowest clean16k MER on `test` is gemini at 35.6% (switch-point error 28.1%).
+- On a held-out set of 175 utterances recorded by the author (12 min, one speaker): on clean16k by MER: gemini 9.6%, chirp_2 13.3%, chirp_3 13.6%, whisper-small-lora-h10-ct2 25.6%, whisper-small 43.2%; on tel_mulaw by MER: gemini 10.2%, chirp_2 13.4%, chirp_3 13.6%, whisper-small-lora-h10-ct2 32.9%, whisper-small 48.4%.
 - R2 (dev set, held-out train speakers): Whisper-small zero-shot MER 69.2% (WER 81.5%) becomes 23.6% (WER 28.6%) after LoRA on 10.0 h of MUCS train.
 - R2 leakage caveat: 9.2% of the 500 R1-test references appear verbatim (normalised) in the h10 training text, 13.4% counting near duplicates; for the R2 dev set it is 8.0% and 11.33%. Scores on the unseen-text subset are reported next to the full ones.
 - R2 on the R1 test subset (clean16k, 500 utterances, same metric as R1): Whisper-small MER 81.1% zero-shot -> 33.9% with h10 LoRA; cloud models: chirp_2 38.7%, chirp_3 37.8%, gemini 35.6%.

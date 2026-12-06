@@ -1,0 +1,60 @@
+{
+  "audio_seconds": 716.1,
+  "condition": "tel_loss5",
+  "cost_usd": 0.0,
+  "created_utc": "2026-12-06T14:10:55Z",
+  "dataset": "heldout_hinglish_author_v1",
+  "experiment": "HO",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 1407.2597250129495,
+    "p50": 1397.854666924104,
+    "p95": 1596.988117089495
+  },
+  "metrics": {
+    "cer": 0.5961789679947747,
+    "entity_error": {
+      "missed": 55,
+      "rate": 0.5789473684210527,
+      "ref_entities": 95
+    },
+    "mer": 0.31961414790996784,
+    "n_utterances": 175,
+    "per_language_error": {
+      "en": {
+        "errors": 191,
+        "rate": 0.4321266968325792,
+        "ref_words": 442
+      },
+      "hi": {
+        "errors": 292,
+        "rate": 0.26912442396313363,
+        "ref_words": 1085
+      },
+      "num": {
+        "errors": 14,
+        "rate": 0.5,
+        "ref_words": 28
+      }
+    },
+    "ref_words": 1555,
+    "switch_point_detail": {
+      "errors": 412,
+      "n_switches": 589,
+      "rate": 0.3306581059390048,
+      "ref_words": 1246
+    },
+    "switch_point_error": 0.3306581059390048,
+    "wer": 0.6385852090032155
+  },
+  "model_id": "whisper-small-lora-h10-ct2",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 0,
+  "n_utterances": 175,
+  "note": "h10 here is the merged LoRA adapter exported to CTranslate2 int8 and run with faster-whisper on CPU (greedy, loops collapsed); the R2-test files for h10 are the HF fp16 adapter, so small differences are expected",
+  "rtf": 0.34390511363952825,
+  "runner": "whisper-small-lora-h10-ct2",
+  "schema_version": 1,
+  "split": "author_heldout",
+  "synthetic": false
+}

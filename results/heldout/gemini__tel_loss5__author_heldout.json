@@ -1,0 +1,64 @@
+{
+  "audio_seconds": 716.1,
+  "condition": "tel_loss5",
+  "cost_usd": 0.026328,
+  "created_utc": "2026-12-06T14:10:54Z",
+  "dataset": "heldout_hinglish_author_v1",
+  "experiment": "HO",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 4590.579972374918,
+    "p50": 2685.0356669165194,
+    "p95": 18599.948266311552
+  },
+  "metrics": {
+    "cer": 0.44219464402351405,
+    "entity_error": {
+      "missed": 23,
+      "rate": 0.24210526315789474,
+      "ref_entities": 95
+    },
+    "mer": 0.10353697749196142,
+    "n_utterances": 175,
+    "per_language_error": {
+      "en": {
+        "errors": 32,
+        "rate": 0.07239819004524888,
+        "ref_words": 442
+      },
+      "hi": {
+        "errors": 125,
+        "rate": 0.1152073732718894,
+        "ref_words": 1085
+      },
+      "num": {
+        "errors": 4,
+        "rate": 0.14285714285714285,
+        "ref_words": 28
+      }
+    },
+    "ref_words": 1555,
+    "switch_point_detail": {
+      "errors": 119,
+      "n_switches": 589,
+      "rate": 0.09550561797752809,
+      "ref_words": 1246
+    },
+    "switch_point_error": 0.09550561797752809,
+    "wer": 0.4630225080385852
+  },
+  "model_id": "gemini-3.8-flash",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 0,
+  "n_utterances": 175,
+  "rtf": 1.121842612994848,
+  "runner": "gemini",
+  "schema_version": 1,
+  "split": "author_heldout",
+  "synthetic": false,
+  "tokens": {
+    "output": 1892,
+    "prompt": 25644,
+    "thoughts": 0
+  }
+}

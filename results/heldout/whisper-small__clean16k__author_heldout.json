@@ -1,0 +1,65 @@
+{
+  "audio_seconds": 716.1,
+  "condition": "clean16k",
+  "cost_usd": 0.0,
+  "created_utc": "2026-12-06T14:10:54Z",
+  "dataset": "heldout_hinglish_author_v1",
+  "experiment": "HO",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 1671.0027143039874,
+    "p50": 1540.4044999741018,
+    "p95": 3217.3398376908162
+  },
+  "metrics": {
+    "cer": 0.8014369693011104,
+    "entity_error": {
+      "missed": 67,
+      "rate": 0.7052631578947368,
+      "ref_entities": 95
+    },
+    "mer": 0.43215434083601284,
+    "n_utterances": 175,
+    "per_language_error": {
+      "en": {
+        "errors": 277,
+        "rate": 0.6266968325791855,
+        "ref_words": 442
+      },
+      "hi": {
+        "errors": 373,
+        "rate": 0.343778801843318,
+        "ref_words": 1085
+      },
+      "num": {
+        "errors": 22,
+        "rate": 0.7857142857142857,
+        "ref_words": 28
+      }
+    },
+    "ref_words": 1555,
+    "switch_point_detail": {
+      "errors": 552,
+      "n_switches": 589,
+      "rate": 0.44301765650080255,
+      "ref_words": 1246
+    },
+    "switch_point_error": 0.44301765650080255,
+    "wer": 0.780064308681672
+  },
+  "metrics_without_loop_collapse": {
+    "cer": 0.9400718484650555,
+    "mer": 0.7163987138263666,
+    "switch_point_error": 0.6789727126805778,
+    "wer": 1.0636655948553055
+  },
+  "model_id": "faster-whisper/small/int8/greedy",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 8,
+  "n_utterances": 175,
+  "rtf": 0.4083584345806421,
+  "runner": "whisper-small",
+  "schema_version": 1,
+  "split": "author_heldout",
+  "synthetic": false
+}
