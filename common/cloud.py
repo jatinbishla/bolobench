@@ -19,6 +19,9 @@ def audio_bytes(path: str | Path) -> tuple[bytes, str]:
 
     from data.audio import ffmpeg_exe
 
+    sibling = Path(path).with_suffix(".flac")
+    if sibling.exists():  # pre-encoded by data.flac_cache: forking ffmpeg inside a gRPC process can deadlock
+        return sibling.read_bytes(), "audio/flac"
     try:
         out = subprocess.run([ffmpeg_exe(), "-v", "error", "-i", str(path), "-c:a", "flac", "-compression_level", "8", "-f", "flac", "-"],
                              check=True, capture_output=True).stdout
