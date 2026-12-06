@@ -20,11 +20,12 @@ artifact_registry:
 
 models:
   chirp:
-    model: chirp_3               # confirm hi-IN / en-IN per region with the Locations API before a paid run
+    model: chirp_3               # hi-IN: chirp_3 in eu and us; chirp_2 in asia-southeast1, europe-west4, us-central1 (bench/r1.py CHIRP)
     language_codes: ["hi-IN", "en-IN"]
   gemini:
-    model: gemini-3.8-flash      # example ID from the current Vertex audio docs; use the cheapest that passes
+    model: gemini-3.8-flash      # confirmed to exist on Vertex (global endpoint) and to accept audio, 2026-12-06
     location: global
+    thinking_level: LOW          # MINIMAL is rejected by this model; default thinking adds ~340 reasoning tokens per clip
   whisper_local:
     sizes: ["base", "small", "medium", "large-v3"]
   finetuned:
@@ -40,12 +41,23 @@ cost:
   max_usd_without_approve: 25
   budget_alert_usd: 50
 
-# Prices are INPUTS, not facts. UNVERIFIED placeholders: check Google's rate pages before each paid run (PLAN.md section 6).
+# Prices are INPUTS, not facts. Verified 2026-12-06 from the official pages below (USD; the billing account is INR, so
+# invoices use the INR SKU price). Re-check before each paid run (PLAN.md section 6).
 prices:
-  verified: false
+  verified: true
+  verified_on: "2026-12-06"
+  # Speech-to-Text v2 "Recognition" SKU 3099-B70F-0949, 0-500k min/month tier. The page lists chirp under "Standard" and has
+  # no separate chirp_2 / chirp_3 row or SKU, so all v2 recognition models bill at this rate; billed per second, rounded up per request.
+  # https://cloud.google.com/speech-to-text/pricing  (SKU list: Cloud Billing Catalog API, service 63DE-82AB-F564)
   chirp_usd_per_audio_minute: 0.016
-  gemini_usd_per_audio_minute: 0.01
-  gke_l4_usd_per_hour: 1.0
+  # Gemini 3.8 Flash on Vertex, global endpoint: introductory $0.75 / 1M input tokens (text, image, video, audio) and
+  # $3.75 / 1M output tokens (response and reasoning) through 2026-12-31; from 2027-01-01 it is $1.50 / $7.50.
+  # https://cloud.google.com/vertex-ai/generative-ai/pricing (redirects to /model-garden/pricing)
+  # Audio is about 32 tokens per second (measured: 200 tokens for a 6.3 s clip), so input is ~1,920 tokens/min.
+  gemini_input_usd_per_1m_tokens: 0.75
+  gemini_output_usd_per_1m_tokens: 3.75
+  gemini_usd_per_audio_minute: 0.004   # planning estimate: ~1,920 input tokens + ~300 output tokens per minute
+  gke_l4_usd_per_hour: 1.0             # still unverified placeholders (not used by R1)
   cloud_run_l4_usd_per_hour: 1.0
   vertex_l4_usd_per_hour: 1.0
 
