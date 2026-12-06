@@ -15,11 +15,11 @@ def test_empty_results_are_all_placeholders(tmp_path):
     readme = tmp_path / "README.md"
     readme.write_text(f"x\n{br.START}\nold\n{br.END}\ny\n")
     text = br.build(tmp_path / "none", tmp_path / "REPORT.md", tmp_path / "charts", readme)
-    assert text.splitlines().count(br.PENDING) == 5
+    assert text.splitlines().count(br.PENDING) == 6
     assert not list((tmp_path / "charts").glob("*.png")) if (tmp_path / "charts").exists() else True
     body = readme.read_text()
     assert "old" not in body and body.startswith("x\n") and body.endswith("y\n")
-    assert body.count("pending first run") == 5
+    assert body.count("pending first run") == 6
 
 
 def test_no_numbers_invented_when_empty(tmp_path):
@@ -72,7 +72,7 @@ def test_r2_r3_p1_p2_sections(tmp_path):
 
 def test_json_files_without_kind_ignored(tmp_path):
     (tmp_path / "x.json").write_text(json.dumps({"hello": 1}))
-    assert br.build(tmp_path, tmp_path / "R.md", tmp_path / "c", None).splitlines().count(br.PENDING) == 5
+    assert br.build(tmp_path, tmp_path / "R.md", tmp_path / "c", None).splitlines().count(br.PENDING) == 6
 
 
 def _r2_files(r, with_leak=True):
@@ -130,3 +130,32 @@ def test_r2_without_test_runs_keeps_baseline_finding_only(tmp_path):
     write_result(r / "sweep.json", {"kind": "sweep", "baseline": {"wer": 0.81, "mer": 0.69}, "points": [{"hours": 10, "wer": 0.3, "mer": 0.24}]})
     text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
     assert "zero-shot MER 69.0%" in text and "R1 test subset (clean16k" not in text
+
+
+def _ho(runner, cond, mer, note=None):
+    r = bench(runner, cond, mer + 0.1, mer, split="author_heldout")
+    r.update({"experiment": "HO", "dataset": "heldout_x", "n_utterances": 175, "audio_seconds": 716.1})
+    if note:
+        r["note"] = note
+    return r
+
+
+def test_ho_section_is_separate_from_r1_and_ranks_by_mer(tmp_path):
+    r = tmp_path / "r"
+    write_result(r / "r1.json", bench("gemini", "clean16k", 0.30, 0.20))
+    for i, (rn, clean, mu) in enumerate([("chirp_3", 0.30, 0.50), ("gemini", 0.20, 0.40), ("h10", 0.25, 0.30)]):
+        write_result(r / f"h{i}a.json", _ho(rn, "clean16k", clean, note="h10 is CT2 int8" if rn == "h10" else None))
+        write_result(r / f"h{i}b.json", _ho(rn, "tel_mulaw", mu))
+    text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
+    r1 = text.split("## R1")[1].split("## HO")[0]
+    assert "chirp_3" not in r1 and "| gemini | clean16k | 30.0" in r1  # HO rows never reach the R1 table
+    ho = text.split("## HO")[1].split("## R2")[0]
+    assert "175 utterances, 11.9 audio minutes" in ho and "Note: h10 is CT2 int8." in ho
+    assert ("On a held-out set of 175 utterances recorded by the author (12 min, one speaker): on clean16k by MER: "
+            "gemini 20.0%, h10 25.0%, chirp_3 30.0%; on tel_mulaw by MER: h10 30.0%, gemini 40.0%, chirp_3 50.0%.") in text
+    assert (tmp_path / "c" / "ho_mer_by_condition.png").stat().st_size > 1000
+
+
+def test_ho_pending_without_results(tmp_path):
+    text = br.build(tmp_path / "none", tmp_path / "R.md", tmp_path / "c", None)
+    assert "HO (held-out set recorded by the author): pending first run" in text

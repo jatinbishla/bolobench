@@ -112,10 +112,14 @@ def transcribe(runner, records: list[dict], cond: str, resolve, workers: int) ->
                     print(f"  [{runner.name} {cond}] {n}/{len(todo)}", flush=True)
 
 
-def score(names: list[str], records: list[dict], conditions: list[str], out: Path, cfg: dict, dataset: str) -> None:
+def score(names: list[str], records: list[dict], conditions: list[str], out: Path, cfg: dict, dataset: str, experiment: str = "R1",
+          split: str = "test", build_fn=None, local_names: dict[str, str] | None = None, notes: dict[str, str] | None = None) -> None:
+    """`local_names` maps a runner key to the label of a free local model (no cost, not built); `notes` adds a note to its files."""
+    local_names = local_names or {}
     for name in names:
-        rn = build(name, cfg) if not name.startswith("whisper_") else None
-        label = name.replace("_", "-") if name.startswith("whisper_") else name
+        is_local = name.startswith("whisper_") or name in local_names
+        rn = (build_fn or build)(name, cfg) if not is_local else None
+        label = local_names.get(name) or (name.replace("_", "-") if name.startswith("whisper_") else name)
         for cond in conditions:
             c = load_cache(label, cond)
             if len(c) < len(records):
@@ -148,10 +152,13 @@ def score(names: list[str], records: list[dict], conditions: list[str], out: Pat
                 cost = sum(math.ceil(r["duration_s"]) for r in records) / 60.0 * get(cfg, "prices.chirp_usd_per_audio_minute")
                 v = get(cfg, "models.chirp_variants")[name]
                 extra["location"], extra["language_codes"] = v["location"], v["language_codes"]
-            res = new_bench_result(runner=label, model_id=rn.model_id if rn else f"faster-whisper/{name.split('_', 1)[1]}/int8/greedy",
-                                   condition=cond, split="test", dataset=dataset, metrics=m, latencies_ms=lat,
-                                   audio_seconds=secs, cost_usd=cost, synthetic=False, extra=extra | {"experiment": "R1"})
-            write_result(out / f"{label}__{cond}__test.json", res)
+            if notes and name in notes:
+                extra["note"] = notes[name]
+            model_id = rn.model_id if rn else (f"faster-whisper/{name.split('_', 1)[1]}/int8/greedy" if name.startswith("whisper_") else label)
+            res = new_bench_result(runner=label, model_id=model_id, condition=cond, split=split, dataset=dataset, metrics=m,
+                                   latencies_ms=lat, audio_seconds=secs, cost_usd=cost, synthetic=False,
+                                   extra=extra | {"experiment": experiment})
+            write_result(out / f"{label}__{cond}__{split}.json", res)
             print(f"{label:22s} {cond:10s} WER {m['wer']:.3f} CER {m['cer']:.3f} MER {m['mer']:.3f} switch {m['switch_point_error']:.3f}")
 
 

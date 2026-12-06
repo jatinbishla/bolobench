@@ -29,12 +29,14 @@ def build_convert_cmd(merged_dir: str, output_dir: str, quantization: str = "int
 def merge_adapter(adapter_dir: str, base_model: str, merged_dir: str) -> None:
     import torch
     from peft import PeftModel
-    from transformers import WhisperForConditionalGeneration, WhisperProcessor
+    from transformers import WhisperFeatureExtractor, WhisperForConditionalGeneration, WhisperProcessor
 
     base = WhisperForConditionalGeneration.from_pretrained(base_model, torch_dtype=torch.float16)
     merged = PeftModel.from_pretrained(base, adapter_dir).merge_and_unload()
     merged.save_pretrained(merged_dir)
     WhisperProcessor.from_pretrained(base_model).save_pretrained(merged_dir)
+    # newer transformers writes processor_config.json only; the CTranslate2 converter and faster-whisper need this file
+    WhisperFeatureExtractor.from_pretrained(base_model).save_pretrained(merged_dir)
 
 
 def export(adapter_dir: str, output_dir: str, base_model: str, quantization: str = "int8", execute: bool = False) -> list[str]:

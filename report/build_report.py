@@ -31,8 +31,15 @@ def _pct(x) -> str:
 R2_TEST = "R2-test"  # experiment tag of the Whisper/LoRA runs on the R1 test subset (train/eval_r2.py); kept out of the R1 table
 
 
+HO = "HO"  # experiment tag of the author-recorded held-out set (bench/ho.py); its own section, never part of R1
+
+
 def _bench(results: list[dict], split: str) -> list[dict]:
-    return [r for r in results if r.get("kind") == "bench" and r.get("split") == split and r.get("experiment") != R2_TEST]
+    return [r for r in results if r.get("kind") == "bench" and r.get("split") == split and r.get("experiment") not in (R2_TEST, HO)]
+
+
+def _ho_rows(results: list[dict]) -> list[dict]:
+    return [r for r in results if r.get("kind") == "bench" and r.get("experiment") == HO]
 
 
 def _r2_test_rows(results: list[dict]) -> list[dict]:
@@ -135,6 +142,48 @@ def r1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     if (best, base_c) in idx:
         findings.append(f"R1: lowest {base_c} MER on `{split_used}` is {best} at {_pct(idx[(best, base_c)]['metrics']['mer'])}% "
                         f"(switch-point error {_pct(idx[(best, base_c)]['metrics']['switch_point_error'])}%).")
+    return lines, findings
+
+
+# ---- HO (held-out set recorded by the author) -----------------------------------------------------------------
+def ho_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[str], list[str]]:
+    lines = ["## HO. A held-out Hinglish set recorded by the author", ""]
+    rows = _ho_rows(results)
+    if not rows:
+        return lines + [PENDING, ""], [f"HO (held-out set recorded by the author): {PENDING}"]
+    runners = sorted({r["runner"] for r in rows})
+    conds = _sorted_conditions(r["condition"] for r in rows)
+    idx = {(r["runner"], r["condition"]): r for r in rows}
+    first = rows[0]
+    n, mins = first.get("n_utterances"), first.get("audio_seconds", 0) / 60
+    lines += [f"{n} utterances, {mins:.1f} audio minutes, one speaker, recorded for this benchmark; never used in training, and the "
+              "audio and transcripts are not published (results hold metrics only). Same decoding, degradation and metrics as R1; "
+              "rates in percent. One speaker, so read this as a check on R1, not a second benchmark.", "",
+              "| Model | Condition | WER | CER | MER | Switch-point | Entity/number |", "|---|---|---|---|---|---|---|"]
+    for rn in runners:
+        for c in conds:
+            r = idx.get((rn, c))
+            if r:
+                m = r["metrics"]
+                lines.append(f"| {rn} | {c} | {_pct(m['wer'])} | {_pct(m['cer'])} | {_pct(m['mer'])} | "
+                             f"{_pct(m['switch_point_error'])} | {_pct(m['entity_error']['rate'])} |")
+    notes = sorted({r["note"] for r in rows if r.get("note")})
+    lines += ["", *[f"Note: {t}." for t in notes], *([""] if notes else [])]
+    fig, ax = plt.subplots(figsize=(8, 4))
+    w = 0.8 / max(1, len(runners))
+    for i, rn in enumerate(runners):
+        ax.bar([j + i * w for j in range(len(conds))], [100 * idx[(rn, c)]["metrics"]["mer"] if (rn, c) in idx else 0 for c in conds], w, label=rn)
+    ax.set_xticks([j + 0.4 - w / 2 for j in range(len(conds))], conds, rotation=30, ha="right")
+    ax.set_ylabel("MER (%)")
+    ax.set_title("HO: MER by condition (author-recorded held-out set)")
+    ax.legend(fontsize=8)
+    lines += [f"![HO MER by condition]({rel}/{_save(fig, charts_dir, 'ho_mer_by_condition.png')})", ""]
+    parts = []
+    for c in ("clean16k", "tel_mulaw"):
+        ranked = sorted((rn for rn in runners if (rn, c) in idx), key=lambda rn: idx[(rn, c)]["metrics"]["mer"])
+        if ranked:
+            parts.append(f"on {c} by MER: " + ", ".join(f"{rn} {_mer(idx[(rn, c)])}%" for rn in ranked))
+    findings = [f"On a held-out set of {n} utterances recorded by the author ({mins:.0f} min, one speaker): " + "; ".join(parts) + "."] if parts else []
     return lines, findings
 
 
@@ -353,7 +402,7 @@ def build(results_dir: str | Path = "results", out: str | Path = "REPORT.md", ch
               "check `prices_verified` before quoting them.", "",
               f"Result files read: {len(results)}.", ""]
     body, findings = [], []
-    for fn in (r1_section, r2_section, r3_section, p1_section, p2_section):
+    for fn in (r1_section, ho_section, r2_section, r3_section, p1_section, p2_section):
         b, f = fn(results, charts_dir, rel)
         body += b
         findings += f
