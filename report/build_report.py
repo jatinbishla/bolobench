@@ -28,8 +28,28 @@ def _pct(x) -> str:
     return "n/a" if x is None else f"{100 * x:.1f}"
 
 
+R2_TEST = "R2-test"  # experiment tag of the Whisper/LoRA runs on the R1 test subset (train/eval_r2.py); kept out of the R1 table
+
+
 def _bench(results: list[dict], split: str) -> list[dict]:
-    return [r for r in results if r.get("kind") == "bench" and r.get("split") == split]
+    return [r for r in results if r.get("kind") == "bench" and r.get("split") == split and r.get("experiment") != R2_TEST]
+
+
+def _r2_test_rows(results: list[dict]) -> list[dict]:
+    return [r for r in results if r.get("kind") == "bench" and r.get("experiment") == R2_TEST]
+
+
+def _mer(r: dict | None) -> str:
+    return _pct(r["metrics"]["mer"]) if r else "n/a"
+
+
+def _mer_n(block: dict | None) -> str:
+    return f"{_pct(block['mer'])} ({block['n_utterances']})" if block else "n/a"
+
+
+def _big_key(d: dict) -> str | None:
+    keys = [k for k in d if k.startswith("h") and k[1:].replace(".", "", 1).isdigit()]
+    return max(keys, key=lambda k: float(k[1:])) if keys else None
 
 
 def _sorted_conditions(conds) -> list[str]:
@@ -126,7 +146,9 @@ def r2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
         return lines + [PENDING, ""], [f"R2 (LoRA data-size curve): {PENDING}"]
     s = sweeps[-1]
     pts = sorted(s["points"], key=lambda p: p["hours"])
-    lines += [f"Dev split, Whisper-small LoRA. Source: `{Path(s['_path']).name}`.", "",
+    lines += [f"Dev split, Whisper-small LoRA. Source: `{Path(s['_path']).name}`. The dev set is {s.get('dev_set', {}).get('n_utterances', 'n/a')} "
+              "utterances from held-out speakers of the MUCS *train* archive, so these numbers are not comparable to R1's test-subset "
+              "numbers (see the R1-test comparison below when it exists).", "",
               "| Training hours | WER | MER | Switch-point |", "|---|---|---|---|"]
     base = s.get("baseline")
     if base:
@@ -143,7 +165,102 @@ def r2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     ax.set_title("R2: error vs training data")
     ax.legend()
     lines += ["", f"![R2 curve]({rel}/{_save(fig, charts_dir, 'r2_wer_vs_hours.png')})", ""]
-    return lines, [f"R2: dev MER goes from {_pct(pts[0]['mer'])}% at {pts[0]['hours']:.1f} h to {_pct(pts[-1]['mer'])}% at {pts[-1]['hours']:.1f} h."]
+    last = pts[-1]
+    if base:
+        findings = [f"R2 (dev set, held-out train speakers): Whisper-small zero-shot MER {_pct(base['mer'])}% (WER {_pct(base['wer'])}%) "
+                    f"becomes {_pct(last['mer'])}% (WER {_pct(last['wer'])}%) after LoRA on {last['hours']:.1f} h of MUCS train."]
+    else:
+        findings = [f"R2: dev MER goes from {_pct(pts[0]['mer'])}% at {pts[0]['hours']:.1f} h to {_pct(last['mer'])}% at {last['hours']:.1f} h."]
+    more_lines, more_findings = r2_test_part(results, charts_dir, rel)
+    return lines + more_lines, findings + more_findings
+
+
+def r2_test_part(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[str], list[str]]:
+    """R2 adapters on the R1 test subset (comparable to R1) and the train/test text-leakage check, when those files exist."""
+    rows = _r2_test_rows(results)
+    leaks = [r for r in results if r.get("kind") == "leakage"]
+    devs = [r for r in results if r.get("kind") == "r2_dev_rescore"]
+    lines: list[str] = []
+    findings: list[str] = []
+    if not (rows or leaks):
+        return lines, findings
+    idx = {(r["runner"], r["condition"]): r for r in rows}
+    r1_idx = {(r["runner"], r["condition"]): r for r in _bench(results, "test")}
+    lk = leaks[-1] if leaks else None
+    if lk:
+        big = _big_key(lk["r1_test_vs_train"])
+        t = lk["r1_test_vs_train"][big]
+        d = lk["r2_dev_vs_train"][big]
+        lines += ["### Text leakage between MUCS train and test", "",
+                  "MUCS 2021 comes from spoken tutorials, so sentences can repeat between train and test. Counts are after "
+                  f"normalisation ({lk['method']['normalisation']}); near duplicate = {lk['method']['near_duplicate']}.", "",
+                  "| Eval set | Train text | Utterances | Exact (normalised) % | Exact or near-duplicate % | Unseen utterances |",
+                  "|---|---|---|---|---|---|"]
+        for label, key in (("R1 test subset", "r1_test_vs_train"), ("R2 dev set", "r2_dev_vs_train")):
+            for tk, st in lk[key].items():
+                lines.append(f"| {label} | {tk} | {st['n_eval']} | {st['pct_exact_canon']} | {st['pct_seen']} | {st['unseen']} |")
+        lines.append("")
+        findings.append(f"R2 leakage caveat: {t['pct_exact_canon']}% of the 500 R1-test references appear verbatim (normalised) in the "
+                       f"{big} training text, {t['pct_seen']}% counting near duplicates; for the R2 dev set it is {d['pct_exact_canon']}% "
+                       f"and {d['pct_seen']}%. Scores on the unseen-text subset are reported next to the full ones.")
+    if rows:
+        runners = sorted({r["runner"] for r in rows}, key=lambda n: (n != "whisper-small-hf", n))
+        conds = _sorted_conditions(r["condition"] for r in rows)
+        lines += ["### R2 models on the R1 test subset", "",
+                  "Same 500 utterances, degradation and metrics as R1; greedy decoding with loop collapse. These runs use HF Transformers "
+                  "on a Colab T4 (fp32 weights, fp16 autocast), not faster-whisper int8, so `whisper-small-hf` can differ slightly from "
+                  "R1's `whisper-small`. Latency is not comparable and is not shown. Percent.", "",
+                  "| Model | Condition | WER | CER | MER | Switch-point | MER on unseen-text subset (n) | MER on seen-text subset (n) |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for rn in runners:
+            for c in conds:
+                r = idx.get((rn, c))
+                if not r:
+                    continue
+                m = r["metrics"]
+                lines.append(f"| {rn} | {c} | {_pct(m['wer'])} | {_pct(m['cer'])} | {_pct(m['mer'])} | {_pct(m['switch_point_error'])} | "
+                             f"{_mer_n(r.get('unseen_text'))} | {_mer_n(r.get('seen_text'))} |")
+        lines.append("")
+        cloud = sorted({rn for rn, _ in r1_idx if "gemini" in rn or "chirp" in rn})
+        fig, ax = plt.subplots(figsize=(9, 4))
+        bars = [*runners, *cloud]
+        w = 0.8 / max(1, len(bars))
+        for i, rn in enumerate(bars):
+            src = idx if rn in runners else r1_idx
+            ax.bar([j + i * w for j in range(len(conds))], [100 * src[(rn, c)]["metrics"]["mer"] if (rn, c) in src else 0 for c in conds], w,
+                   label=rn)
+        ax.set_xticks([j + 0.4 - w / 2 for j in range(len(conds))], conds, rotation=20, ha="right")
+        ax.set_ylabel("MER (%)")
+        ax.set_title("R2 models vs R1 cloud models, R1 test subset")
+        ax.legend(fontsize=7)
+        lines += [f"![R2 on R1 test]({rel}/{_save(fig, charts_dir, 'r2_on_r1_test.png')})", ""]
+        lora = sorted((rn for rn in runners if "lora" in rn), key=lambda n: float(n.rsplit("-h", 1)[1]))
+        if lora and (lora[-1], "clean16k") in idx:
+            top, hours = lora[-1], lora[-1].rsplit("-", 1)[1]
+            zs = idx.get(("whisper-small-hf", "clean16k"))
+            cl = ", ".join(f"{rn} {_mer(r1_idx.get((rn, 'clean16k')))}%" for rn in cloud if (rn, "clean16k") in r1_idx)
+            msg = "R2 on the R1 test subset (clean16k, 500 utterances, same metric as R1): Whisper-small MER "
+            msg += f"{_mer(zs)}% zero-shot -> " if zs else "-> "
+            msg += f"{_mer(idx[(top, 'clean16k')])}% with {hours} LoRA"
+            findings.append(msg + (f"; cloud models: {cl}." if cl else "."))
+            tel = []
+            for c in (c for c in conds if c != "clean16k" and (top, c) in idx):
+                zs_c = idx.get(("whisper-small-hf", c))
+                tel.append(f"{c} {_mer(idx[(top, c)])}%" + (f" (zero-shot {_mer(zs_c)}%)" if zs_c else ""))
+            if tel:
+                findings.append(f"R2 {top} under telephony degradation, MER: " + "; ".join(tel) + ".")
+            u = idx[(top, "clean16k")].get("unseen_text")
+            if u:
+                findings.append(f"R2 {top} on the R1 test utterances whose text is NOT in the training set (n={u['n_utterances']}): "
+                                f"MER {_pct(u['mer'])}% vs {_mer(idx[(top, 'clean16k')])}% on all 500.")
+    if devs:
+        dv = devs[-1]
+        lines += ["### R2 dev set re-scored without text seen in training", "",
+                  "| Model | Dev MER, all | Dev MER, unseen-text subset (n) | MER in sweep.json |", "|---|---|---|---|"]
+        for rn, v in sorted(dv["models"].items()):
+            lines.append(f"| {rn} | {_pct(v['full']['mer'])} | {_mer_n(v.get('unseen_text'))} | {_pct(v.get('sweep_json_dev_mer'))} |")
+        lines.append("")
+    return lines, findings
 
 
 # ---- R3 ------------------------------------------------------------------------------------------------------

@@ -73,3 +73,60 @@ def test_r2_r3_p1_p2_sections(tmp_path):
 def test_json_files_without_kind_ignored(tmp_path):
     (tmp_path / "x.json").write_text(json.dumps({"hello": 1}))
     assert br.build(tmp_path, tmp_path / "R.md", tmp_path / "c", None).splitlines().count(br.PENDING) == 5
+
+
+def _r2_files(r, with_leak=True):
+    write_result(r / "sweep.json", {"kind": "sweep", "baseline": {"wer": 0.81, "mer": 0.69, "switch_point_error": 0.66},
+                                    "dev_set": {"n_utterances": 300},
+                                    "points": [{"hours": 1.0, "wer": 0.41, "mer": 0.34}, {"hours": 10.0, "wer": 0.29, "mer": 0.236}]})
+    write_result(r / "r1" / "gemini.json", {**bench("gemini", "clean16k", 0.30, 0.20), "experiment": "R1"})
+    write_result(r / "r1" / "chirp_3.json", {**bench("chirp_3", "clean16k", 0.35, 0.26), "experiment": "R1"})
+    write_result(r / "r1" / "gemini_t.json", {**bench("gemini", "tel_mulaw", 0.40, 0.30), "experiment": "R1"})
+
+    def e(runner, cond, mer, unseen=None):
+        d = {**bench(runner, cond, mer + 0.05, mer), "experiment": "R2-test", "seen_text": {"mer": mer - 0.02, "n_utterances": 200}}
+        d["unseen_text"] = {"mer": unseen, "n_utterances": 300} if unseen else None
+        return d
+
+    for runner, c, mer, un in (("whisper-small-hf", "clean16k", 0.70, 0.72), ("whisper-small-lora-h10", "clean16k", 0.25, 0.30),
+                               ("whisper-small-lora-h10", "tel_mulaw", 0.35, 0.40), ("whisper-small-hf", "tel_mulaw", 0.75, None)):
+        write_result(r / "eval" / f"{runner}__{c}.json", e(runner, c, mer, un))
+    if with_leak:
+        st = {"n_eval": 500, "pct_exact_canon": 12.4, "pct_seen": 40.0, "unseen": 300}
+        write_result(r / "eval" / "leakage.json", {
+            "kind": "leakage", "method": {"normalisation": "norm", "near_duplicate": "ratio >= 0.85"},
+            "r1_test_vs_train": {"h1": st, "h10": st}, "r2_dev_vs_train": {"h10": {**st, "n_eval": 300, "pct_seen": 55.5}}})
+        write_result(r / "eval" / "dev_rescore.json", {"kind": "r2_dev_rescore", "models": {
+            "whisper-small-lora-h10": {"full": {"mer": 0.236}, "unseen_text": {"mer": 0.31, "n_utterances": 120},
+                                       "sweep_json_dev_mer": 0.236}}})
+
+
+def test_r2_findings_baseline_to_finetuned_cloud_comparison_and_leakage(tmp_path):
+    r = tmp_path / "r"
+    _r2_files(r)
+    text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
+    assert "zero-shot MER 69.0% (WER 81.0%) becomes 23.6% (WER 29.0%) after LoRA on 10.0 h" in text
+    assert "MER 70.0% zero-shot -> 25.0% with h10 LoRA; cloud models: chirp_3 26.0%, gemini 20.0%." in text
+    assert "tel_mulaw 35.0% (zero-shot 75.0%)" in text
+    assert "12.4% of the 500 R1-test references appear verbatim" in text and "40.0% counting near duplicates" in text
+    assert "NOT in the training set (n=300): MER 30.0% vs 25.0% on all 500" in text
+    assert "| whisper-small-lora-h10 | clean16k | 30.0 | 10.0 | 25.0 | 50.0 | 30.0 (300) | 23.0 (200) |" in text
+    assert "| whisper-small-lora-h10 | 23.6 | 31.0 (120) | 23.6 |" in text
+    assert (tmp_path / "c" / "r2_on_r1_test.png").stat().st_size > 1000
+
+
+def test_r2_test_rows_stay_out_of_the_r1_table_and_leakage_is_optional(tmp_path):
+    r = tmp_path / "r"
+    _r2_files(r, with_leak=False)
+    text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
+    r1 = text.split("## R1")[1].split("## R2")[0]
+    assert "gemini" in r1 and "whisper-small-lora" not in r1 and "whisper-small-hf" not in r1
+    assert "leakage caveat" not in text and "Text leakage" not in text
+    assert "cloud models" in text  # the comparison does not need leakage.json
+
+
+def test_r2_without_test_runs_keeps_baseline_finding_only(tmp_path):
+    r = tmp_path / "r"
+    write_result(r / "sweep.json", {"kind": "sweep", "baseline": {"wer": 0.81, "mer": 0.69}, "points": [{"hours": 10, "wer": 0.3, "mer": 0.24}]})
+    text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
+    assert "zero-shot MER 69.0%" in text and "R1 test subset (clean16k" not in text
