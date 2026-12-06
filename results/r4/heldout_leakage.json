@@ -1,0 +1,8 @@
+{
+  "kind": "r4_heldout_leakage",
+  "experiment": "R4",
+  "method": "train.r4_data.check_heldout_local: every held-out transcript compared (script-insensitive canonical form, plus difflib near-duplicate >= 0.85) against the R4 training texts (data/r4_cache/train_texts.txt, saved by the Colab job); run locally, held-out text never leaves the Mac",
+  "n_heldout": 175,
+  "n_train_texts": 11097,
+  "n_hits": 0
+}

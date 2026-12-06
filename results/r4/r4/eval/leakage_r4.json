@@ -1,4 +1,5 @@
 {
+  "kind": "r4_leakage",
  "r1_test_vs_r4_train": {
   "n_eval": 500,
   "exact_norm": 44,

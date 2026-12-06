@@ -1,0 +1,60 @@
+{
+  "audio_seconds": 716.1,
+  "condition": "tel_loss5",
+  "cost_usd": 0.0,
+  "created_utc": "2026-12-06T20:50:40Z",
+  "dataset": "heldout_hinglish_author_v1",
+  "experiment": "HO",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 1354.084479288597,
+    "p50": 1344.53354193829,
+    "p95": 1526.8692542565987
+  },
+  "metrics": {
+    "cer": 0.6902351404310908,
+    "entity_error": {
+      "missed": 57,
+      "rate": 0.6,
+      "ref_entities": 95
+    },
+    "mer": 0.22443729903536977,
+    "n_utterances": 175,
+    "per_language_error": {
+      "en": {
+        "errors": 181,
+        "rate": 0.4095022624434389,
+        "ref_words": 442
+      },
+      "hi": {
+        "errors": 146,
+        "rate": 0.13456221198156681,
+        "ref_words": 1085
+      },
+      "num": {
+        "errors": 22,
+        "rate": 0.7857142857142857,
+        "ref_words": 28
+      }
+    },
+    "ref_words": 1555,
+    "switch_point_detail": {
+      "errors": 301,
+      "n_switches": 589,
+      "rate": 0.24157303370786518,
+      "ref_words": 1246
+    },
+    "switch_point_error": 0.24157303370786518,
+    "wer": 0.6514469453376206
+  },
+  "model_id": "whisper-small-lora-r4-ct2",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 0,
+  "n_utterances": 175,
+  "note": "r4 is the R4 adapter (diverse mixture + telephony/noise augmentation, docs/R4_PLAN.md) merged, exported to CTranslate2 int8 and run with faster-whisper on CPU, same path as h10 (greedy, loops collapsed)",
+  "rtf": 0.3309101855543981,
+  "runner": "whisper-small-lora-r4-ct2",
+  "schema_version": 1,
+  "split": "author_heldout",
+  "synthetic": false
+}
