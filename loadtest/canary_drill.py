@@ -85,11 +85,10 @@ def request_weight(prefix: str, pct: int, stable: str, canary: str, timeout_s: f
         json.dumps({"seq": seq, "weight": pct, "stable": stable, "canary": canary}))
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        ack = b.get_blob(f"{pre.rstrip('/')}/ack.json")  # fresh metadata (generation) on every poll
-        try:
-            if ack is not None and json.loads(ack.download_as_text()).get("seq") == seq:
+        try:  # the actuator overwrites ack.json: a read can race with the replacement (404), so just poll again
+            if json.loads(b.blob(f"{pre.rstrip('/')}/ack.json").download_as_text()).get("seq") == seq:
                 return
-        except ValueError:
+        except Exception:  # noqa: BLE001
             pass
         time.sleep(2)
     raise TimeoutError("traffic actuator did not acknowledge the weight change")
