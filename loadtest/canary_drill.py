@@ -67,6 +67,31 @@ def drive(send, files: list[str], seconds: float, concurrency: int) -> None:
             ex.submit(worker)
 
 
+def request_weight(prefix: str, pct: int, stable: str, canary: str, timeout_s: float = 180.0) -> None:
+    """Ask an out-of-band actuator (scripts/p2_actuator.py, run with the owner's gcloud) to apply a traffic split.
+
+    The drill job's service account has no permission to change Cloud Run traffic and the image has no gcloud, so the
+    controller (decisions, windows, SLO maths) runs in the job and only the actuation is delegated: it writes
+    <prefix>/req.json {seq, weight, stable, canary} and waits for <prefix>/ack.json to carry the same seq.
+    """
+    import json
+
+    from google.cloud import storage
+
+    bucket, _, pre = prefix.removeprefix("gs://").partition("/")
+    b = storage.Client().bucket(bucket)
+    seq = int(time.time() * 1000)
+    b.blob(f"{pre.rstrip('/')}/req.json").upload_from_string(
+        json.dumps({"seq": seq, "weight": pct, "stable": stable, "canary": canary}))
+    deadline = time.monotonic() + timeout_s
+    ack = b.blob(f"{pre.rstrip('/')}/ack.json")
+    while time.monotonic() < deadline:
+        if ack.exists() and json.loads(ack.download_as_text()).get("seq") == seq:
+            return
+        time.sleep(2)
+    raise TimeoutError("traffic actuator did not acknowledge the weight change")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--endpoint", required=True)
@@ -81,6 +106,8 @@ def main() -> None:
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--warm-url", default=None, help="tagged canary URL (https://canary---SERVICE-hash.a.run.app): warmed "
                     "before the split so the cold start does not land in the first SLO window")
+    ap.add_argument("--actuator-gcs", default=None, help="gs:// prefix polled by scripts/p2_actuator.py, which applies the "
+                    "traffic split with its own credentials (use when this process cannot run gcloud)")
     ap.add_argument("--max-windows", type=int, default=20)
     ap.add_argument("--out", default="results/p2")
     ap.add_argument("--upload-to", default=None)
@@ -107,7 +134,10 @@ def main() -> None:
     def set_weight(pct: int) -> None:
         state["weight"] = pct
         print(f"canary weight -> {pct}%", flush=True)
-        cloudrun_set_weights(a.service, a.region, a.stable, a.canary, pct, execute=True)
+        if a.actuator_gcs:
+            request_weight(a.actuator_gcs, pct, a.stable, a.canary)
+        else:
+            cloudrun_set_weights(a.service, a.region, a.stable, a.canary, pct, execute=True)
         time.sleep(15)  # let the new split propagate before the next window
 
     def observe() -> Window:
