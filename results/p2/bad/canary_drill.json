@@ -1,0 +1,55 @@
+{
+  "created_utc": "2026-12-06T15:36:57Z",
+  "decisions": [
+    {
+      "action": "hold",
+      "healthy": false,
+      "next_weight": null,
+      "reason": "only 48 requests, need 50"
+    },
+    {
+      "action": "rollback",
+      "healthy": false,
+      "next_weight": null,
+      "reason": "fast burn 47.8x >= 14.4x"
+    }
+  ],
+  "kind": "canary_drill",
+  "outcome": "rolled_back",
+  "platform": "cloud_run_l4",
+  "schema_version": 1,
+  "slo": {
+    "availability_target": 0.995,
+    "fast_burn_threshold": 14.4,
+    "healthy_windows_to_promote": 3,
+    "latency_p95_ms": 3000,
+    "steps": [
+      10,
+      50,
+      100
+    ]
+  },
+  "synthetic": false,
+  "timeline": [
+    {
+      "canary": {
+        "errors": 14,
+        "p95_ms": 1887.086457149989,
+        "requests": 48
+      },
+      "stable_requests": 593,
+      "t_utc": "2026-12-06T15:32:58Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 16,
+        "p95_ms": 1065.8974435000346,
+        "requests": 67
+      },
+      "stable_requests": 597,
+      "t_utc": "2026-12-06T15:36:33Z",
+      "weight": 10
+    }
+  ]
+}
