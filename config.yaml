@@ -63,9 +63,12 @@ prices:
   gemini_input_usd_per_1m_tokens: 0.75
   gemini_output_usd_per_1m_tokens: 3.75
   gemini_usd_per_audio_minute: 0.004   # planning estimate: ~1,920 input tokens + ~300 output tokens per minute
-  gke_l4_usd_per_hour: 1.0             # still unverified placeholders (not used by R1)
-  cloud_run_l4_usd_per_hour: 1.0
-  vertex_l4_usd_per_hour: 1.0
+  # Cloud Billing Catalog API (USD), 2026-12-06 (see docs/SERVING_PLAN.md section 5 for the SKU arithmetic):
+  # Cloud Run L4, asia-southeast1, no zonal redundancy, instance-based billing, 8 vCPU / 32 GiB: 0.00022404 + 8*0.0000216 + 32*0.0000024 per s.
+  cloud_run_l4_usd_per_hour: 1.705
+  # GKE Autopilot L4 pod 4 vCPU / 16 GiB, asia-south1: Compute Engine L4 + G2 vCPU/RAM at node prices + Autopilot premium.
+  gke_l4_usd_per_hour: 0.743
+  vertex_l4_usd_per_hour: 1.0          # unverified placeholder (Vertex is not used for serving)
 
 gates:
   max_wer_regression_pt: 0.5     # percentage points

@@ -109,3 +109,46 @@ def test_render_errors_on_unresolved_placeholder():
 
     with pytest.raises(KeyError):
         render.render("x: ${NOPE}", {})
+
+
+def test_model_header_on_success_and_error():
+    c = client()
+    assert c.get("/healthz").headers["x-model-id"] == "fake-model"
+    c2 = client(FakeBackend(fail=True))
+    assert c2.post("/transcribe", files={"file": ("a.wav", b"abc")}).headers["x-model-id"] == "fake-model"
+
+
+def test_chaos_error_rate_injects_500s(monkeypatch):
+    monkeypatch.setenv("CHAOS_ERROR_RATE", "1")
+    c = client()
+    r = c.post("/transcribe", files={"file": ("a.wav", b"abc")})
+    assert r.status_code == 500
+    assert 'bolobench_errors_total{model="fake-model"} 1' in c.get("/metrics").text
+
+
+def test_fetch_model_downloads_prefix(monkeypatch, tmp_path):
+    import sys
+    import types
+
+    from serve.app import fetch_model
+
+    class Blob:
+        def __init__(self, name):
+            self.name = name
+
+        def download_to_filename(self, path):
+            open(path, "w").write(self.name)
+
+    class Client:
+        def list_blobs(self, bucket, prefix):
+            assert (bucket, prefix) == ("b", "m/int8/")
+            return [Blob("m/int8/"), Blob("m/int8/model.bin"), Blob("m/int8/sub/vocab.json")]
+
+    mod = types.ModuleType("google.cloud.storage")
+    mod.Client = Client
+    pkg = types.ModuleType("google.cloud")
+    pkg.storage = mod
+    monkeypatch.setitem(sys.modules, "google.cloud", pkg)
+    monkeypatch.setitem(sys.modules, "google.cloud.storage", mod)
+    assert fetch_model("gs://b/m/int8", str(tmp_path / "d")) == 2
+    assert (tmp_path / "d" / "sub" / "vocab.json").exists()

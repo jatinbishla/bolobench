@@ -1,0 +1,11 @@
+# Keep the Cloud Build upload tiny and never ship data or secrets.
+.git
+.venv
+data/
+results/
+build/
+logs/
+*.wav
+*.flac
+*.tfstate*
+infra/envs/dev/plan.bin

@@ -15,11 +15,11 @@ spec:
     metadata:
       annotations:
         autoscaling.knative.dev/minScale: "0"
-        autoscaling.knative.dev/maxScale: "2"
+        autoscaling.knative.dev/maxScale: "${MAX_SCALE}"
         run.googleapis.com/cpu-throttling: "false"
         run.googleapis.com/gpu-zonal-redundancy-disabled: "true"
     spec:
-      containerConcurrency: 4
+      containerConcurrency: ${CONCURRENCY}
       timeoutSeconds: 300
       serviceAccountName: ${SERVE_SA_EMAIL}
       nodeSelector:
@@ -29,7 +29,10 @@ spec:
           ports: [{containerPort: 8080}]
           env:
             - {name: MODEL_PATH, value: ${MODEL_PATH}}
+            - {name: MODEL_GCS_URI, value: ${MODEL_GCS_URI}}
             - {name: MODEL_ID, value: ${MODEL_ID_STABLE}}
+            - {name: CHAOS_ERROR_RATE, value: "${CHAOS_ERROR_RATE}"}
+            - {name: CHAOS_LATENCY_MS, value: "${CHAOS_LATENCY_MS}"}
             - {name: COMPUTE_TYPE, value: int8_float16}
             - {name: DEVICE, value: cuda}
           resources:

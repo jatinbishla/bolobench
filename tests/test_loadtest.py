@@ -105,3 +105,15 @@ def test_load_test_cost_guard_blocks_huge_runs():
     huge = driver.estimate_cost(cfg, "gke_l4", (100,), 10_000_000)
     with pytest.raises(costguard.CostGuardError):
         costguard.check(huge)
+
+
+def test_canary_drill_window_attribution_and_rollback():
+    from loadtest.canary_drill import window_for
+    from serve.canary import Slo, run_rollout
+
+    rows = [("stable", True, 100.0)] * 100 + [("canary", False, 50.0)] * 30 + [("canary", True, 120.0)] * 70
+    w = window_for(rows, "canary")
+    assert (w.requests, w.errors) == (100, 30) and w.p95_ms == 120.0
+    weights = []
+    outcome, _ = run_rollout(lambda: w, weights.append, Slo())
+    assert outcome == "rolled_back" and weights == [10, 0]

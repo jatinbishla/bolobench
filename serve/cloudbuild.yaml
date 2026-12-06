@@ -1,0 +1,15 @@
+# Build the serving/tools image and push it to Artifact Registry (asia-south1). Run from the repo root:
+#   gcloud builds submit --config serve/cloudbuild.yaml --region asia-south1 \
+#     --substitutions _TAG=$(git rev-parse --short HEAD) .
+# CPU build, no GPU needed. ~8-15 min on the default e2-standard-2 pool (pip + a 2 GB CUDA base layer).
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, serve/Dockerfile, -t, "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/serve:${_TAG}", .]
+images:
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/serve:${_TAG}"
+substitutions:
+  _REGION: asia-south1
+  _REPO: bolobench
+  _TAG: latest
+options:
+  logging: CLOUD_LOGGING_ONLY

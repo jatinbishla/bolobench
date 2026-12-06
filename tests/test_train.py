@@ -166,3 +166,17 @@ def test_run_sweep_is_resumable_and_writes_baseline(tmp_path, monkeypatch):
     (out / "h5" / "train_summary.json").write_text(json.dumps({"dev_ids_sha1": "other", "dev_wer": 0.1}))
     with pytest.raises(SystemExit, match="different dev set"):
         lora_whisper.run_sweep(str(man), [5.0], str(out))
+
+
+def test_export_cloud_variants_use_converter_flags():
+    from train.export_int8 import build_convert_cmd
+
+    cmd = build_convert_cmd("m", "out", "int8_float16")
+    assert cmd[cmd.index("--quantization") + 1] == "int8_float16"
+
+
+def test_r3_audio_paths_match_bucket_layout():
+    from bench.r3 import audio_rel
+
+    assert audio_rel("clean16k", "x") == "16k/x.wav"
+    assert audio_rel("tel_mulaw", "x") == "degraded/tel_mulaw/x.wav"

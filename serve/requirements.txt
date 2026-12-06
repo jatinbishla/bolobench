@@ -4,3 +4,6 @@ uvicorn==0.55.0
 python-multipart==0.0.34
 numpy==2.5.5
 faster-whisper>=1.0,<2
+google-cloud-storage>=2.18,<4
+httpx==0.29.0
+PyYAML==6.0.4

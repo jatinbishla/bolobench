@@ -30,6 +30,7 @@ spec:
           ports: [{containerPort: 8080, name: http}]
           env:
             - {name: MODEL_PATH, value: ${MODEL_PATH}}
+            - {name: MODEL_GCS_URI, value: ${MODEL_GCS_URI}}
             - {name: MODEL_ID, value: ${MODEL_ID_STABLE}}
             - {name: COMPUTE_TYPE, value: int8_float16}
             - {name: DEVICE, value: cuda}
@@ -74,7 +75,10 @@ spec:
           ports: [{containerPort: 8080, name: http}]
           env:
             - {name: MODEL_PATH, value: ${CANARY_MODEL_PATH}}
+            - {name: MODEL_GCS_URI, value: ${CANARY_MODEL_GCS_URI}}
             - {name: MODEL_ID, value: ${MODEL_ID_CANARY}}
+            - {name: CHAOS_ERROR_RATE, value: "${CHAOS_ERROR_RATE}"}
+            - {name: CHAOS_LATENCY_MS, value: "${CHAOS_LATENCY_MS}"}
             - {name: COMPUTE_TYPE, value: int8_float16}
             - {name: DEVICE, value: cuda}
           resources:

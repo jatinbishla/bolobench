@@ -97,3 +97,12 @@ def test_slo_from_config():
 
     s = c.Slo.from_config(load_config())
     assert s.steps == (10, 50, 100) and s.fast_burn_threshold == 14.4
+
+
+def test_cloudrun_weights_command_and_rollback_to_stable_only():
+    from serve.canary import cloudrun_set_weights
+
+    ran = []
+    cmd = cloudrun_set_weights("svc", "r1", "rev-a", "rev-b", 10, execute=True, runner=lambda c, check: ran.append(c))
+    assert "--to-revisions=rev-a=90,rev-b=10" in cmd and ran == [cmd]
+    assert "--to-revisions=rev-a=100" in cloudrun_set_weights("svc", "r1", "rev-a", "rev-b", 0)

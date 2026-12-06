@@ -66,14 +66,61 @@ def summarise(points: list[dict], instance_usd_per_hour: float, p95_budget_ms: f
     }
 
 
-def http_sender(endpoint: str, client=None) -> Send:
+def identity_token(audience: str) -> str:
+    """OIDC ID token for a private Cloud Run service: metadata server inside Cloud Run / GCE, gcloud on a laptop."""
+    try:
+        import google.auth.transport.requests
+        from google.oauth2 import id_token
+
+        return id_token.fetch_id_token(google.auth.transport.requests.Request(), audience)
+    except Exception:  # noqa: BLE001
+        import subprocess
+
+        return subprocess.run(["gcloud", "auth", "print-identity-token", f"--audiences={audience}"], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+
+def fetch_audio(gcs_dir: str, dest: str, limit: int = 100) -> str:
+    """Download up to `limit` .wav files from gs://bucket/prefix into `dest` (a Cloud Run job has no local audio)."""
+    from google.cloud import storage
+
+    bucket, _, prefix = gcs_dir.removeprefix("gs://").partition("/")
+    Path(dest).mkdir(parents=True, exist_ok=True)
+    n = 0
+    for blob in storage.Client().list_blobs(bucket, prefix=prefix.rstrip("/") + "/"):
+        if blob.name.endswith(".wav"):
+            blob.download_to_filename(str(Path(dest) / Path(blob.name).name))
+            n += 1
+            if n >= limit:
+                break
+    return dest
+
+
+def upload_file(local: str, gcs_uri: str) -> None:
+    from google.cloud import storage
+
+    bucket, _, name = gcs_uri.removeprefix("gs://").partition("/")
+    storage.Client().bucket(bucket).blob(name).upload_from_filename(local)
+
+
+def http_sender(endpoint: str, client=None, audience: str | None = None, on_response=None) -> Send:
+    """`audience` adds a Bearer ID token (private Cloud Run). `on_response(resp, latency_ms)` sees every response."""
     import httpx
 
-    http = client or httpx.Client(timeout=120.0)
+    http = client or httpx.Client(timeout=120.0, limits=httpx.Limits(max_connections=256, max_keepalive_connections=256))
+    token = {"value": identity_token(audience), "t": time.time()} if audience else None
 
     def send(path: str) -> tuple[bool, float]:
+        headers = {}
+        if token:
+            if time.time() - token["t"] > 2400:  # ID tokens last 1 h
+                token["value"], token["t"] = identity_token(audience), time.time()
+            headers["Authorization"] = f"Bearer {token['value']}"
+        t0 = time.perf_counter()
         with open(path, "rb") as f:
-            r = http.post(f"{endpoint.rstrip('/')}/transcribe", files={"file": (Path(path).name, f, "audio/wav")})
+            r = http.post(f"{endpoint.rstrip('/')}/transcribe", files={"file": (Path(path).name, f, "audio/wav")}, headers=headers)
+        if on_response:
+            on_response(r, (time.perf_counter() - t0) * 1000.0)
         if r.status_code != 200:
             return False, 0.0
         return True, float(r.json().get("duration_s", 0.0))
@@ -96,26 +143,35 @@ def main() -> None:
     ap.add_argument("--levels", type=int, nargs="*", default=list(LEVELS))
     ap.add_argument("--requests-per-level", type=int, default=None)
     ap.add_argument("--out", default="results/p1")
+    ap.add_argument("--audience", default=None, help="Cloud Run service URL: send a Bearer ID token (private service)")
+    ap.add_argument("--max-files", type=int, default=100, help="with a gs:// --audio-dir: how many wavs to download")
+    ap.add_argument("--upload-to", default=None, help="gs:// prefix: also upload the result JSON there")
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--config", default=None)
     costguard.add_args(ap)
     a = ap.parse_args()
     cfg = load_config(a.config)
     levels = tuple(a.levels)
-    files = sorted(str(p) for p in Path(a.audio_dir).glob("*.wav"))
+    audio_dir = a.audio_dir
+    if audio_dir.startswith("gs://") and a.execute:
+        audio_dir = fetch_audio(audio_dir, "/tmp/loadtest_audio", a.max_files)
+    files = sorted(str(p) for p in Path(audio_dir).glob("*.wav")) if not audio_dir.startswith("gs://") else ["gs-placeholder.wav"]
     if not files:
         raise SystemExit(f"no wav files in {a.audio_dir}")
     costguard.enforce(estimate_cost(cfg, a.platform, levels, a.requests_per_level), a.approve, get(cfg, "cost.max_usd_without_approve"))
     if not a.execute:
         print(f"dry run: would drive {a.endpoint} at levels {levels} with {len(files)} files")
         return
-    points = run_ladder(http_sender(a.endpoint), files, levels, a.requests_per_level)
+    points = run_ladder(http_sender(a.endpoint, audience=a.audience), files, levels, a.requests_per_level)
     price = get(cfg, f"prices.{a.platform}_usd_per_hour")
     res = {"schema_version": 1, "kind": "loadtest", "platform": a.platform, "endpoint_label": a.platform,
            "points": points, "price_usd_per_hour": price, "prices_verified": get(cfg, "prices.verified"),
            "summary": summarise(points, price, get(cfg, "gates.p95_latency_budget_ms")),
            "synthetic": False, "created_utc": now_utc()}
-    print(write_result(Path(a.out) / f"loadtest_{a.platform}.json", res))
+    out = write_result(Path(a.out) / f"loadtest_{a.platform}.json", res)
+    print(out)
+    if a.upload_to:
+        upload_file(str(out), f"{a.upload_to.rstrip('/')}/loadtest_{a.platform}.json")
 
 
 if __name__ == "__main__":

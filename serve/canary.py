@@ -178,6 +178,16 @@ def kubectl_set_weights(namespace: str, route: str, stable_service: str, canary_
     return cmd
 
 
+def cloudrun_set_weights(service: str, region: str, stable_rev: str, canary_rev: str, canary_weight: int,
+                         execute: bool = False, runner=subprocess.run) -> list[str]:
+    """Cloud Run traffic split between two revisions. 0 sends everything to stable (the canary revision stays, idle)."""
+    to = f"{stable_rev}={100 - canary_weight}" + (f",{canary_rev}={canary_weight}" if canary_weight else "")
+    cmd = ["gcloud", "run", "services", "update-traffic", service, "--region", region, f"--to-revisions={to}", "--quiet"]
+    if execute:
+        runner(cmd, check=True)
+    return cmd
+
+
 def rollback(namespace: str, route: str, stable_service: str, canary_service: str, execute: bool = False,
              runner=subprocess.run) -> list[list[str]]:
     """Send 100 percent of traffic to stable and scale the canary deployment to zero."""
