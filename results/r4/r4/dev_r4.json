@@ -1,0 +1,118 @@
+{
+  "kind": "r4_dev",
+  "experiment": "R4",
+  "models": {
+    "whisper-small-lora-r4": {
+      "fleurs": {
+        "wer": 0.26718716113641294,
+        "cer": 0.1198409286328461,
+        "mer": 0.22554760355671222,
+        "switch_point_error": 0.1885245901639344,
+        "n_utterances": 200,
+        "n_loop_collapsed": 1,
+        "n_empty_hyp": 0,
+        "metrics_without_loop_collapse": {
+          "wer": 0.26827152461505094,
+          "cer": 0.12118443680137575,
+          "mer": 0.22663196703535024,
+          "switch_point_error": 0.1885245901639344
+        }
+      },
+      "indicvoices": {
+        "wer": 0.30660377358490565,
+        "cer": 0.16149626406885462,
+        "mer": 0.2809043591411841,
+        "switch_point_error": 0.3206751054852321,
+        "n_utterances": 300,
+        "n_loop_collapsed": 9,
+        "n_empty_hyp": 0,
+        "metrics_without_loop_collapse": {
+          "wer": 0.3077423552374756,
+          "cer": 0.16433368012862953,
+          "mer": 0.2820429407937541,
+          "switch_point_error": 0.3206751054852321
+        }
+      },
+      "kathbath": {
+        "wer": 0.30238870792616723,
+        "cer": 0.10676109032602886,
+        "mer": 0.24592833876221498,
+        "switch_point_error": 0.2033898305084746,
+        "n_utterances": 160,
+        "n_loop_collapsed": 0,
+        "n_empty_hyp": 0
+      },
+      "mucs": {
+        "wer": 0.283003300330033,
+        "cer": 0.2544355368642397,
+        "mer": 0.22937293729372937,
+        "switch_point_error": 0.2215513237343242,
+        "n_utterances": 300,
+        "n_loop_collapsed": 0,
+        "n_empty_hyp": 0
+      }
+    },
+    "whisper-small-lora-h10": {
+      "fleurs": {
+        "wer": 0.4064194317935372,
+        "cer": 0.24527085124677558,
+        "mer": 0.3268271524615051,
+        "switch_point_error": 0.22950819672131148,
+        "n_utterances": 200,
+        "n_loop_collapsed": 2,
+        "n_empty_hyp": 0,
+        "metrics_without_loop_collapse": {
+          "wer": 0.40793754066363047,
+          "cer": 0.24607695614789338,
+          "mer": 0.32812838863587074,
+          "switch_point_error": 0.22950819672131148
+        }
+      },
+      "indicvoices": {
+        "wer": 0.5985686402081978,
+        "cer": 0.4173366121252246,
+        "mer": 0.5601821730644112,
+        "switch_point_error": 0.5780590717299579,
+        "n_utterances": 300,
+        "n_loop_collapsed": 27,
+        "n_empty_hyp": 0,
+        "metrics_without_loop_collapse": {
+          "wer": 0.6712752114508783,
+          "cer": 0.47512531920930673,
+          "mer": 0.6325634352635003,
+          "switch_point_error": 0.5822784810126582
+        }
+      },
+      "kathbath": {
+        "wer": 0.4609120521172638,
+        "cer": 0.23984500267236772,
+        "mer": 0.3811074918566775,
+        "switch_point_error": 0.2542372881355932,
+        "n_utterances": 160,
+        "n_loop_collapsed": 2,
+        "n_empty_hyp": 0,
+        "metrics_without_loop_collapse": {
+          "wer": 0.4723127035830619,
+          "cer": 0.2708444681988242,
+          "mer": 0.3925081433224756,
+          "switch_point_error": 0.2542372881355932
+        }
+      },
+      "mucs": {
+        "wer": 0.28602860286028603,
+        "cer": 0.24576159810750428,
+        "mer": 0.23597359735973597,
+        "switch_point_error": 0.23827217835578263,
+        "n_utterances": 300,
+        "n_loop_collapsed": 3,
+        "n_empty_hyp": 0,
+        "metrics_without_loop_collapse": {
+          "wer": 0.33745874587458746,
+          "cer": 0.28972269680641344,
+          "mer": 0.28740374037403743,
+          "switch_point_error": 0.29725963771481656
+        }
+      }
+    }
+  }
+}

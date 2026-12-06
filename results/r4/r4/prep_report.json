@@ -1,0 +1,166 @@
+{
+  "seed": 20261206,
+  "sources": {
+    "mucs": {
+      "licence": "CC BY-SA 4.0",
+      "repo": "OpenSLR SLR104 train archive"
+    },
+    "indicvoices": {
+      "train": {
+        "rows_scanned": 4168,
+        "kept": 2598,
+        "hours": 6.002,
+        "dropped": {
+          "too_few_words": 510,
+          "duration": 383,
+          "speaker_in_other_split": 73,
+          "scenario": 565,
+          "speaker_cap": 39
+        },
+        "speakers": 344,
+        "max_utts_one_speaker": 25
+      },
+      "dev": {
+        "rows_scanned": 628,
+        "kept": 300,
+        "hours": 0.612,
+        "dropped": {
+          "duration": 84,
+          "speaker_cap": 97,
+          "scenario": 54,
+          "too_few_words": 93
+        },
+        "speakers": 36,
+        "max_utts_one_speaker": 10
+      },
+      "licence": "CC BY 4.0",
+      "repo": "ai4bharat/IndicVoices",
+      "config": "hindi",
+      "latin_word_share_train": 0.0,
+      "mean_utt_s_train": 8.32,
+      "fetch_minutes": 1.1
+    },
+    "kathbath": {
+      "train": {
+        "rows_scanned": 91752,
+        "kept": 1173,
+        "hours": 1.841,
+        "dropped": {
+          "speaker_in_other_split": 33860,
+          "speaker_cap": 56714,
+          "duration": 5
+        },
+        "speakers": 81,
+        "max_utts_one_speaker": 15
+      },
+      "dev": {
+        "rows_scanned": 3151,
+        "kept": 160,
+        "hours": 0.246,
+        "dropped": {
+          "speaker_cap": 2991
+        },
+        "speakers": 20,
+        "max_utts_one_speaker": 8
+      },
+      "licence": "CC BY 4.0 (card); packaging CC0",
+      "repo": "ai4bharat/Kathbath",
+      "config": "hindi",
+      "latin_word_share_train": 0.0,
+      "mean_utt_s_train": 5.65,
+      "fetch_minutes": 11.7
+    },
+    "fleurs": {
+      "train": {
+        "rows_scanned": 1289,
+        "kept": 1286,
+        "hours": 4.002,
+        "dropped": {
+          "duration": 3
+        },
+        "speakers": 1,
+        "max_utts_one_speaker": 1286
+      },
+      "dev": {
+        "rows_scanned": 200,
+        "kept": 200,
+        "hours": 0.605,
+        "dropped": {},
+        "speakers": 1,
+        "max_utts_one_speaker": 200
+      },
+      "licence": "CC BY 4.0",
+      "repo": "google/fleurs",
+      "config": "hi_in",
+      "latin_word_share_train": 0.0024,
+      "mean_utt_s_train": 11.2,
+      "fetch_minutes": 0.9
+    }
+  },
+  "skipped": {},
+  "dropped_prompt_leaks": [],
+  "mixture": {
+    "fleurs": {
+      "train_utts": 1286,
+      "train_hours": 4.002,
+      "train_speakers": 1,
+      "dev_utts": 200,
+      "dev_hours": 0.605,
+      "dev_speakers": 1
+    },
+    "indicvoices": {
+      "train_utts": 2598,
+      "train_hours": 6.002,
+      "train_speakers": 344,
+      "dev_utts": 300,
+      "dev_hours": 0.612,
+      "dev_speakers": 36
+    },
+    "kathbath": {
+      "train_utts": 1173,
+      "train_hours": 1.841,
+      "train_speakers": 81,
+      "dev_utts": 160,
+      "dev_hours": 0.246,
+      "dev_speakers": 20
+    },
+    "mucs": {
+      "train_utts": 6040,
+      "train_hours": 10.001,
+      "train_speakers": 442,
+      "dev_utts": 300,
+      "dev_hours": 0.535,
+      "dev_speakers": 51
+    },
+    "_total": {
+      "train_utts": 11097,
+      "train_hours": 21.846,
+      "dev_utts": 960
+    }
+  },
+  "leakage_guards": {
+    "r1_ids_checked": 500,
+    "prompts_checked": 175,
+    "r1_id_overlap": 0,
+    "prompt_text_overlap": 0,
+    "speaker_overlap": 0
+  },
+  "noise": {
+    "demand_sets": [
+      "STRAFFIC",
+      "PSTATION",
+      "PCAFETER",
+      "OOFFICE",
+      "TBUS",
+      "DKITCHEN",
+      "SPSQUARE",
+      "OHALLWAY"
+    ],
+    "demand_available": true,
+    "synthetic": [
+      "white",
+      "pink",
+      "babble"
+    ]
+  }
+}

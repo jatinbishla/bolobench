@@ -1,0 +1,37 @@
+{
+  "kind": "train_run",
+  "hours_requested": 0.0,
+  "hours_used": 21.845575833333335,
+  "n_train_utts": 11097,
+  "epochs": 3,
+  "steps": 1041,
+  "seed": 20261206,
+  "base_model": "openai/whisper-small",
+  "eval_split": "dev",
+  "n_eval_utts": 0,
+  "dev_ids_sha1": "da39a3ee5e6b",
+  "dev_wer": null,
+  "dev_cer": null,
+  "dev_mer": null,
+  "dev_switch_point_error": null,
+  "n_loop_collapsed": 0,
+  "metrics_without_loop_collapse": null,
+  "train_seconds": 5260.4,
+  "eval_seconds": 0.0,
+  "measured_utt_per_s": 6.329,
+  "per_device_batch": 16,
+  "grad_accum": 2,
+  "grad_checkpointing": true,
+  "lora": {
+    "r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "bias": "none"
+  },
+  "augmented": true,
+  "mixture_utts": 11097
+}

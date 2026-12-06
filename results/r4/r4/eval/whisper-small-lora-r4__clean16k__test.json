@@ -1,0 +1,103 @@
+{
+  "adapter": {
+    "path": "/content/drive/MyDrive/bolobench_r4/adapter"
+  },
+  "audio_seconds": 2942.36,
+  "base_model": "openai/whisper-small",
+  "condition": "clean16k",
+  "cost_usd": 0.0,
+  "created_utc": "2026-12-06T20:14:14Z",
+  "dataset": "mucs2021_hi_en_test_subset500",
+  "decode_seconds": 144.7,
+  "decoding": "greedy (num_beams=1, no temperature fallback), language=hi, repetition loops collapsed (as R1); HF transformers, fp32 weights + fp16 autocast",
+  "experiment": "R4-test",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 289.33025598526,
+    "p50": 245.83179487321402,
+    "p95": 540.8299487210709
+  },
+  "latency_note": "batched Colab T4 decode, time shared out by audio duration; not comparable to R1 latencies",
+  "leakage": "leakage_r4.json",
+  "metrics": {
+    "cer": 0.31761502643832373,
+    "entity_error": {
+      "missed": 9,
+      "rate": 0.1836734693877551,
+      "ref_entities": 49
+    },
+    "mer": 0.3249216559459014,
+    "n_utterances": 500,
+    "per_language_error": {
+      "en": {
+        "errors": 572,
+        "rate": 0.35974842767295595,
+        "ref_words": 1590
+      },
+      "hi": {
+        "errors": 1376,
+        "rate": 0.31060948081264106,
+        "ref_words": 4430
+      },
+      "num": {
+        "errors": 22,
+        "rate": 0.5116279069767442,
+        "ref_words": 43
+      }
+    },
+    "ref_words": 6063,
+    "switch_point_detail": {
+      "errors": 1010,
+      "n_switches": 1647,
+      "rate": 0.2825965304980414,
+      "ref_words": 3574
+    },
+    "switch_point_error": 0.2825965304980414,
+    "wer": 0.3752267854197592
+  },
+  "metrics_without_loop_collapse": {
+    "cer": 0.36323099992107966,
+    "mer": 0.3838033976579251,
+    "switch_point_error": 0.3161723559037493,
+    "wer": 0.433943592281049
+  },
+  "model_id": "openai/whisper-small+lora-r4/hf-transformers/greedy",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 17,
+  "n_utterances": 500,
+  "rtf": 0.049166358974642804,
+  "runner": "whisper-small-lora-r4",
+  "schema_version": 1,
+  "seen_text": {
+    "cer": 0.25220609165955027,
+    "mer": 0.275609756097561,
+    "metrics_without_loop_collapse": {
+      "cer": 0.3142613151152861,
+      "mer": 0.32926829268292684,
+      "switch_point_error": 0.2966292134831461,
+      "wer": 0.3475609756097561
+    },
+    "n_empty_hyp": 0,
+    "n_loop_collapsed": 2,
+    "n_utterances": 67,
+    "switch_point_error": 0.2943820224719101,
+    "wer": 0.2951219512195122
+  },
+  "split": "test",
+  "synthetic": false,
+  "unseen_text": {
+    "cer": 0.3281414631911677,
+    "mer": 0.3326339881747091,
+    "metrics_without_loop_collapse": {
+      "cer": 0.3711118237207385,
+      "mer": 0.3923326339881747,
+      "switch_point_error": 0.3189517417705337,
+      "wer": 0.4474537478542819
+    },
+    "n_empty_hyp": 0,
+    "n_loop_collapsed": 15,
+    "n_utterances": 433,
+    "switch_point_error": 0.2809204218600192,
+    "wer": 0.3877551020408163
+  }
+}

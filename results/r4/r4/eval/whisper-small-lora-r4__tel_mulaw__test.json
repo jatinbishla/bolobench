@@ -1,0 +1,103 @@
+{
+  "adapter": {
+    "path": "/content/drive/MyDrive/bolobench_r4/adapter"
+  },
+  "audio_seconds": 2942.36,
+  "base_model": "openai/whisper-small",
+  "condition": "tel_mulaw",
+  "cost_usd": 0.0,
+  "created_utc": "2026-12-06T20:17:06Z",
+  "dataset": "mucs2021_hi_en_test_subset500",
+  "decode_seconds": 165.4,
+  "decoding": "greedy (num_beams=1, no temperature fallback), language=hi, repetition loops collapsed (as R1); HF transformers, fp32 weights + fp16 autocast",
+  "experiment": "R4-test",
+  "kind": "bench",
+  "latency_ms": {
+    "mean": 330.89959049224854,
+    "p50": 281.15151654815224,
+    "p95": 618.533336405935
+  },
+  "latency_note": "batched Colab T4 decode, time shared out by audio duration; not comparable to R1 latencies",
+  "leakage": "leakage_r4.json",
+  "metrics": {
+    "cer": 0.3287822587009707,
+    "entity_error": {
+      "missed": 9,
+      "rate": 0.1836734693877551,
+      "ref_entities": 49
+    },
+    "mer": 0.3363021606465446,
+    "n_utterances": 500,
+    "per_language_error": {
+      "en": {
+        "errors": 577,
+        "rate": 0.36289308176100626,
+        "ref_words": 1590
+      },
+      "hi": {
+        "errors": 1442,
+        "rate": 0.3255079006772009,
+        "ref_words": 4430
+      },
+      "num": {
+        "errors": 20,
+        "rate": 0.46511627906976744,
+        "ref_words": 43
+      }
+    },
+    "ref_words": 6063,
+    "switch_point_detail": {
+      "errors": 1025,
+      "n_switches": 1647,
+      "rate": 0.2867935086737549,
+      "ref_words": 3574
+    },
+    "switch_point_error": 0.2867935086737549,
+    "wer": 0.38611248556820055
+  },
+  "metrics_without_loop_collapse": {
+    "cer": 0.36879488596006627,
+    "mer": 0.40557479795480783,
+    "switch_point_error": 0.3270844991606044,
+    "wer": 0.45522018802572983
+  },
+  "model_id": "openai/whisper-small+lora-r4/hf-transformers/greedy",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 15,
+  "n_utterances": 500,
+  "rtf": 0.056230303309630456,
+  "runner": "whisper-small-lora-r4",
+  "schema_version": 1,
+  "seen_text": {
+    "cer": 0.27697124964417874,
+    "mer": 0.29634146341463413,
+    "metrics_without_loop_collapse": {
+      "cer": 0.3635069740962141,
+      "mer": 0.4219512195121951,
+      "switch_point_error": 0.30337078651685395,
+      "wer": 0.44390243902439025
+    },
+    "n_empty_hyp": 0,
+    "n_loop_collapsed": 3,
+    "n_utterances": 67,
+    "switch_point_error": 0.30112359550561796,
+    "wer": 0.3195121951219512
+  },
+  "split": "test",
+  "synthetic": false,
+  "unseen_text": {
+    "cer": 0.33712034449585415,
+    "mer": 0.3425519740606523,
+    "metrics_without_loop_collapse": {
+      "cer": 0.3696458839158917,
+      "mer": 0.40301354186534427,
+      "switch_point_error": 0.3304570150207734,
+      "wer": 0.45699027274461185
+    },
+    "n_empty_hyp": 0,
+    "n_loop_collapsed": 12,
+    "n_utterances": 433,
+    "switch_point_error": 0.28475551294343243,
+    "wer": 0.3965287049399199
+  }
+}
