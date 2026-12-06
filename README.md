@@ -4,7 +4,7 @@ A benchmark and fine-tuning study of Hinglish (code-mixed Hindi and English) spe
 
 ## Headline
 
-A 244M-parameter Whisper-small, LoRA-tuned on free Colab, beats Gemini Flash and Chirp on the code-mixed MUCS benchmark on clean and telephone audio (MER 32.5% vs Gemini 35.6% on clean audio; tel_mulaw and tel_loss5 follow the same ordering; the table below has every number). Adding diverse data plus telephony and noise augmentation (R4) cut error on a new speaker's conversational Hinglish from 43% (zero-shot) to 19%. Gemini (about 10%) and Chirp (about 14%) still win on that conversational speech, and all three cloud models beat the fine-tuned model in heavy noise (tel_snr10).
+A 244M-parameter Whisper-small, LoRA-tuned on free Colab, beats Gemini Flash and Chirp on the code-mixed MUCS benchmark on clean and telephone audio (MER 32.5% vs Gemini 35.6% on clean audio; tel_mulaw and tel_loss5 follow the same ordering; the table below has every number). Adding diverse data plus telephony and noise augmentation (R4) cut error on a held-out speaker's everyday Hinglish sentences (175 read prompts, never seen in training) from 43% (zero-shot) to 19%. Gemini (about 10%) and Chirp (about 14%) still win clearly on that set, and all three cloud models beat the fine-tuned model in heavy noise (tel_snr10).
 
 ![MER by condition, MUCS test and held-out](report/charts/headline_mer.png)
 
