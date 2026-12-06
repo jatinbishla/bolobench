@@ -52,17 +52,19 @@ def test_r2_r3_p1_p2_sections(tmp_path):
     r = tmp_path / "r"
     write_result(r / "sweep.json", {"kind": "sweep", "baseline": {"wer": 0.9, "mer": 0.8, "switch_point_error": 0.7}, "points": [{"hours": 1, "wer": 0.6, "mer": 0.5},
                                                               {"hours": 10, "wer": 0.4, "mer": 0.3}]})
-    write_result(r / "r3.json", {"kind": "r3", "points": [
-        {"quantization": "int8", "wer": 0.3, "latency_p50_ms": 100, "latency_p95_ms": 150, "memory_mb": 600},
-        {"quantization": "float16", "wer": 0.29, "latency_p50_ms": 120, "latency_p95_ms": 180, "memory_mb": 1100}]})
+    for lb, mer, p50 in (("int8_cuda", 0.31, 100), ("float16_cuda", 0.30, 120)):
+        write_result(r / f"r3_{lb}.json", {"kind": "r3", "label": lb, "condition": "clean16k", "mer": mer, "wer": mer + 0.05,
+                                           "latency_ms_p50": p50, "latency_ms_p95": p50 + 50, "rtf": 0.05, "gpu_mem_mb_after": 600.0,
+                                           "model_dir_mb": 250.0, "model_load_s": 2.0})
     write_result(r / "lt.json", {"kind": "loadtest", "platform": "gke_l4", "prices_verified": False,
                                  "points": [{"concurrency": 1, "p95_ms": 100, "audio_x_realtime": 5.0},
                                             {"concurrency": 8, "p95_ms": 400, "audio_x_realtime": 20.0}],
                                  "summary": {"best_concurrency_within_budget": 8, "max_audio_x_realtime_within_budget": 20.0,
                                              "cost_per_audio_hour_usd": 0.05}})
-    write_result(r / "c.json", {"kind": "canary", "outcome": "rolled_back", "timeline": [
-        {"weight": 10, "error_ratio": 0.0, "p95_ms": 300, "action": "hold"},
-        {"weight": 10, "error_ratio": 0.4, "p95_ms": 300, "action": "rollback"}]})
+    write_result(r / "c.json", {"kind": "canary_drill", "outcome": "rolled_back", "timeline": [
+        {"weight": 10, "canary": {"requests": 60, "errors": 0, "p95_ms": 300.0}},
+        {"weight": 10, "canary": {"requests": 60, "errors": 24, "p95_ms": 300.0}}],
+        "decisions": [{"action": "hold", "reason": "healthy 1/3"}, {"action": "rollback", "reason": "fast burn"}]})
     text = br.build(r, tmp_path / "R.md", tmp_path / "c", None)
     assert br.PENDING not in text.split("## R2")[1].split("## R3")[0]
     assert "$0.050 per audio hour" in text and "rolled_back" in text

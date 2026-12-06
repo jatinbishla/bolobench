@@ -343,10 +343,11 @@ def r3_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     q8 = next((p for p in pts if p[0].startswith("int8_cuda") or p[0] == "int8_cuda"), None)
     if ref and q8:
         d = {c: 100 * (by[(q8[0], c)]["mer"] - by[(ref[0], c)]["mer"]) for c in conds if (q8[0], c) in by and (ref[0], c) in by}
-        findings.append("R3: int8 vs float16 on an L4 (clean MER %s vs %s): MER difference %s points per condition, p50 latency %.0f vs %.0f ms, "
-                        "model size %.0f vs %.0f MB." % (_pct(by[(q8[0], 'clean16k')]['mer']), _pct(by[(ref[0], 'clean16k')]['mer']),
-                        ", ".join(f"{c} {v:+.2f}" for c, v in d.items()), q8[1]['latency_ms_p50'], ref[1]['latency_ms_p50'],
-                        q8[1]['model_dir_mb'], ref[1]['model_dir_mb']))
+        diffs = ", ".join(f"{c} {v:+.1f}" for c, v in d.items())
+        findings.append(
+            f"R3 (Cloud Run L4, 500 test utterances): int8 vs float16 MER difference in points: {diffs}; clean p50 latency "
+            f"{q8[1]['latency_ms_p50']:.0f} vs {ref[1]['latency_ms_p50']:.0f} ms, GPU memory {q8[1]['gpu_mem_mb_after'] or 0:.0f} vs "
+            f"{ref[1]['gpu_mem_mb_after'] or 0:.0f} MB, model {q8[1]['model_dir_mb']:.0f} vs {ref[1]['model_dir_mb']:.0f} MB.")
     fig, ax = plt.subplots(figsize=(6, 4))
     for lb, cl in pts:
         ax.scatter(cl["latency_ms_p95"], 100 * cl["mer"], s=40 + (cl["gpu_mem_mb_after"] or 0) / 10)
@@ -394,23 +395,52 @@ def p1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
 
 
 # ---- P2 ------------------------------------------------------------------------------------------------------
+def _drill_rows(c: dict) -> list[dict]:
+    """One row per observation window from a canary_drill result (timeline + decisions), or the older flat timeline."""
+    rows = []
+    decs = c.get("decisions", [])
+    for i, t in enumerate(c["timeline"]):
+        if "canary" in t:
+            w = t["canary"]
+            ratio = w["errors"] / w["requests"] if w["requests"] else 0.0
+            d = decs[i] if i < len(decs) else {}
+            rows.append({"weight": t["weight"], "requests": w["requests"], "ratio": ratio, "p95": w["p95_ms"],
+                         "action": d.get("action", "?"), "reason": d.get("reason", "")})
+        else:
+            rows.append({"weight": t["weight"], "requests": t.get("requests", 0), "ratio": t["error_ratio"], "p95": t["p95_ms"],
+                         "action": t["action"], "reason": ""})
+    return rows
+
+
 def p2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[str], list[str]]:
     lines = ["## P2. Canary: a bad model is caught and rolled back", ""]
-    cs = [r for r in results if r.get("kind") == "canary"]
+    cs = [r for r in results if r.get("kind") in ("canary", "canary_drill")]
     if not cs:
         return lines + [PENDING, ""], [f"P2 (canary rollback): {PENDING}"]
-    c = cs[-1]
-    tl = c["timeline"]
-    lines += [f"Outcome: **{c['outcome']}**.", "", "| Window | Canary weight (%) | Error ratio | p95 (ms) | Decision |", "|---|---|---|---|---|"]
-    lines += [f"| {i} | {t['weight']} | {t['error_ratio']:.3f} | {t['p95_ms']:.0f} | {t['action']} |" for i, t in enumerate(tl)]
+    cs = sorted(cs, key=lambda r: r.get("scenario", r.get("outcome", "")))
+    lines += ["The canary in the fault-injection scenario is **not a worse model**: it is the same checkpoint with 30% of requests "
+              "made to fail by `CHAOS_ERROR_RATE`. The healthy control is the same revision without the fault.", ""]
+    findings, fig_rows = [], []
+    for c in cs:
+        scen = c.get("scenario") or ("fault-injected canary" if c["outcome"] == "rolled_back" else "healthy canary")
+        rows = _drill_rows(c)
+        lines += [f"### {scen}: outcome **{c['outcome']}**", "",
+                  "| Window | Canary weight (%) | Canary requests | Error ratio | p95 (ms) | Decision | Reason |", "|---|---|---|---|---|---|---|"]
+        lines += [f"| {i} | {r['weight']} | {r['requests']} | {r['ratio']:.3f} | {r['p95']:.0f} | {r['action']} | {r['reason']} |"
+                  for i, r in enumerate(rows)]
+        lines.append("")
+        fig_rows.append((scen, rows))
+        findings.append(f"P2 ({scen}, Cloud Run revisions): outcome `{c['outcome']}` after {len(rows)} observation windows"
+                        + (f"; worst canary error ratio {max(r['ratio'] for r in rows):.2f}." if rows else "."))
     fig, ax = plt.subplots(figsize=(7, 3.5))
-    ax.step(range(len(tl)), [t["weight"] for t in tl], where="post", label="canary weight %")
-    ax.plot(range(len(tl)), [100 * t["error_ratio"] for t in tl], "r.-", label="error ratio %")
+    for scen, rows in fig_rows:
+        ax.step(range(len(rows)), [r["weight"] for r in rows], where="post", label=f"{scen}: canary weight %")
+        ax.plot(range(len(rows)), [100 * r["ratio"] for r in rows], ".-", label=f"{scen}: error ratio %")
     ax.set_xlabel("observation window")
     ax.set_title("P2: rollout timeline")
-    ax.legend()
-    lines += ["", f"![P2]({rel}/{_save(fig, charts_dir, 'p2_canary_timeline.png')})", ""]
-    return lines, [f"P2: canary run outcome `{c['outcome']}` after {len(tl)} windows."]
+    ax.legend(fontsize=7)
+    lines += [f"![P2]({rel}/{_save(fig, charts_dir, 'p2_canary_timeline.png')})", ""]
+    return lines, findings
 
 
 def build(results_dir: str | Path = "results", out: str | Path = "REPORT.md", charts_dir: str | Path = "report/charts",
