@@ -61,7 +61,11 @@ def r1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     runners = sorted({r["runner"] for r in rows})
     conds = _sorted_conditions(r["condition"] for r in rows)
     idx = {(r["runner"], r["condition"]): r for r in rows}
-    lines += [f"Split: `{split_used}`. Rates in percent. MER is script-insensitive, WER is raw (see docs/metrics.md).", "",
+    first = rows[0]
+    lines += [f"Split: `{split_used}`. Rates in percent. MER is script-insensitive, WER is raw (see docs/metrics.md).",
+              f"Data: `{first.get('dataset')}`, {first.get('n_utterances')} utterances, {first.get('audio_seconds', 0) / 60:.1f} audio minutes.",
+              "Latency columns were measured under heavy contention on one slow uplink and CPU (see docs/metrics.md): read them as "
+              "diagnostics only. Runs that are missing a condition were skipped for time, see the note in the README.", "",
               "| Model | Condition | WER | CER | MER | Switch-point | Entity/number | p95 latency (ms) |",
               "|---|---|---|---|---|---|---|---|"]
     for rn in runners:

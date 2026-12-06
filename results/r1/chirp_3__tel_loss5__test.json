@@ -1,0 +1,64 @@
+{
+  "audio_seconds": 2942.36,
+  "condition": "tel_loss5",
+  "cost_usd": 0.7856000000000001,
+  "created_utc": "2026-12-06T06:13:49Z",
+  "dataset": "mucs2021_hi_en_test_subset500",
+  "experiment": "R1",
+  "kind": "bench",
+  "language_codes": [
+    "hi-IN",
+    "en-IN"
+  ],
+  "latency_ms": {
+    "mean": 8445.841508147307,
+    "p50": 6968.707958469167,
+    "p95": 17697.271773405377
+  },
+  "location": "eu",
+  "metrics": {
+    "cer": 0.5618735695683056,
+    "entity_error": {
+      "missed": 18,
+      "rate": 0.3673469387755102,
+      "ref_entities": 49
+    },
+    "mer": 0.3798449612403101,
+    "n_utterances": 500,
+    "per_language_error": {
+      "en": {
+        "errors": 697,
+        "rate": 0.43836477987421385,
+        "ref_words": 1590
+      },
+      "hi": {
+        "errors": 1573,
+        "rate": 0.35507900677200904,
+        "ref_words": 4430
+      },
+      "num": {
+        "errors": 33,
+        "rate": 0.7674418604651163,
+        "ref_words": 43
+      }
+    },
+    "ref_words": 6063,
+    "switch_point_detail": {
+      "errors": 1179,
+      "n_switches": 1647,
+      "rate": 0.32988248461108,
+      "ref_words": 3574
+    },
+    "switch_point_error": 0.32988248461108,
+    "wer": 0.5508824014514266
+  },
+  "model_id": "chirp_3",
+  "n_empty_hyp": 0,
+  "n_loop_collapsed": 0,
+  "n_utterances": 500,
+  "rtf": 1.4352155256575174,
+  "runner": "chirp_3",
+  "schema_version": 1,
+  "split": "test",
+  "synthetic": false
+}

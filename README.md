@@ -106,10 +106,10 @@ Metric definitions (WER, CER, MER, switch-point error, entity/number error, scri
 
 ## Findings
 
-Filled in by `make report` from committed result files. Until the first run:
+Filled in by `make report` from committed result files. R1 ran on a seeded 500-utterance subset of the MUCS 2021 Hindi-English test set (49 min, `data/manifests/mucs_r1_ids.json`). Whisper-large-v3-turbo ran on clean and G.711 only (CPU time); local Whisper uses greedy decoding with repetition loops collapsed (see `docs/metrics.md`). Other experiments are still pending:
 
 <!-- FINDINGS:START -->
-- R1 (model comparison): pending first run
+- R1: lowest clean16k MER on `test` is gemini at 35.6% (switch-point error 28.1%).
 - R2 (LoRA data-size curve): pending first run
 - R3 (int8 accuracy vs latency): pending first run
 - P1 (serving load test): pending first run
