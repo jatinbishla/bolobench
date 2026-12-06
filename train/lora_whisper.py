@@ -123,6 +123,10 @@ def _featurize(processor, rec: dict, with_labels: bool = True) -> dict:
     audio, sr = sf.read(rec["audio"], dtype="float32")
     if audio.ndim > 1:
         audio = audio.mean(axis=1)
+    if sr != 16000:  # telephony conditions are 8 kHz WAVs; Whisper needs 16 kHz (faster-whisper resamples the same way in R1)
+        import librosa
+
+        audio, sr = librosa.resample(audio, orig_sr=sr, target_sr=16000), 16000
     out = {"input_features": processor.feature_extractor(audio, sampling_rate=sr).input_features[0]}
     if with_labels:
         out["labels"] = processor.tokenizer(rec["text"]).input_ids[: DEFAULTS["max_label_len"]]

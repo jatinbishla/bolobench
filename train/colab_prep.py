@@ -39,11 +39,11 @@ URLS = [
 RATIOS = (0.85, 0.10, 0.05)  # train / dev / spare speakers; the spare split is simply never used
 
 
-def download(urls: list[str], dest_dir: str | Path, expected_bytes: int = EXPECTED_BYTES) -> Path:
+def download(urls: list[str], dest_dir: str | Path, expected_bytes: int = EXPECTED_BYTES, archive: str = ARCHIVE) -> Path:
     """Resumable download (curl -C -) trying each mirror in turn. Returns the archive path."""
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
-    out = dest_dir / ARCHIVE
+    out = dest_dir / archive
     if out.exists() and out.stat().st_size >= expected_bytes:
         print(f"archive already downloaded: {out}")
         return out
