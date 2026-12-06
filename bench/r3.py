@@ -63,7 +63,7 @@ def main() -> None:
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--label", default=None)
     ap.add_argument("--root", required=True)
-    ap.add_argument("--conditions", nargs="+", default=["clean16k", "tel_mulaw", "tel_snr10"])
+    ap.add_argument("--conditions", nargs="+", default=["clean16k", "tel_mulaw", "tel_loss5", "tel_snr10"])
     ap.add_argument("--limit", type=int, default=0, help="first N utterances only (0 = all 500)")
     ap.add_argument("--out", default="results/r3")
     ap.add_argument("--upload-to", default=None)
@@ -92,10 +92,12 @@ def main() -> None:
         hyps = [textnorm.collapse_repeats(h) for h in raw]
         m = metrics.compute_all([r["text"] for r in recs], hyps)
         res = {"schema_version": 1, "kind": "r3", "label": label, "compute_type": a.compute_type, "device": a.device,
-               "condition": cond, "n_utterances": len(recs), "audio_seconds": audio_s,
+               "condition": cond, "experiment": "R3", "split": "test", "dataset": "mucs2021_hi_en_test_subset500",
+               "n_utterances": len(recs), "metrics": m, "cost_usd": 0.0, "audio_seconds": audio_s,
                "wer": m["wer"], "cer": m["cer"], "mer": m["mer"], "switch_point_error": m["switch_point_error"],
                "latency_ms_p50": percentile(lat, 50), "latency_ms_p95": percentile(lat, 95),
-               "latency_ms_mean": sum(lat) / len(lat), "rtf": sum(lat) / 1000.0 / max(audio_s, 1e-9),
+               "latency_ms_mean": sum(lat) / len(lat),
+               "latency_ms": {"p50": percentile(lat, 50), "p95": percentile(lat, 95), "mean": sum(lat) / len(lat)}, "rtf": sum(lat) / 1000.0 / max(audio_s, 1e-9),
                "model_load_s": load_s, "model_dir_mb": dir_size_mb(a.model_dir), "gpu_mem_mb_after": gpu_mem_mb(),
                "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 if _is_linux() else 1048576),
                "created_utc": now_utc(), "synthetic": False}

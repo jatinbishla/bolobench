@@ -9,7 +9,7 @@ if [ "$LEG" = "gpu" ]; then
   for v in float16 int8_float16 int8; do
     fetch "$v"
     python -m bench.r3 --model-dir "/models/h10-$v" --compute-type "$v" --device cuda --root "$ROOT_URI" \
-      --out /tmp/r3out --upload-to "$OUT_URI"
+      --conditions clean16k tel_mulaw tel_loss5 tel_snr10 --out /tmp/r3out --upload-to "$OUT_URI"
     rm -rf "/models/h10-$v"
   done
 else
