@@ -128,10 +128,15 @@ def r2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     pts = sorted(s["points"], key=lambda p: p["hours"])
     lines += [f"Dev split, Whisper-small LoRA. Source: `{Path(s['_path']).name}`.", "",
               "| Training hours | WER | MER | Switch-point |", "|---|---|---|---|"]
+    base = s.get("baseline")
+    if base:
+        lines.append(f"| 0 (zero-shot) | {_pct(base['wer'])} | {_pct(base['mer'])} | {_pct(base.get('switch_point_error'))} |")
     lines += [f"| {p['hours']:.1f} | {_pct(p['wer'])} | {_pct(p['mer'])} | {_pct(p.get('switch_point_error'))} |" for p in pts]
     fig, ax = plt.subplots(figsize=(6, 4))
     ax.plot([p["hours"] for p in pts], [100 * p["wer"] for p in pts], "o-", label="WER")
     ax.plot([p["hours"] for p in pts], [100 * p["mer"] for p in pts], "s-", label="MER")
+    if base:
+        ax.axhline(100 * base["mer"], color="grey", ls=":", label="zero-shot MER")
     ax.set_xscale("log")
     ax.set_xlabel("training hours")
     ax.set_ylabel("error (%)")

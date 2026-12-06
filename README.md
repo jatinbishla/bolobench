@@ -77,7 +77,7 @@ Cloud and GPU targets exist but only print a plan and a cost estimate unless you
 estimate above $25 without `APPROVE=1`:
 
 ```bash
-make train-colab    # prints the Colab notebook path (free T4)
+make train-colab    # prints the Colab notebook path (free T4); open it, Run all: it downloads MUCS train inside Colab, nothing is uploaded; save results/r2/sweep.json
 make train-vertex   # Vertex custom-job twin (dry run by default)
 make export-int8 ADAPTER=adapters/run1 OUT=models/hinglish-int8
 make pipeline       # compile the KFP v2 pipeline; submit with EXECUTE=1

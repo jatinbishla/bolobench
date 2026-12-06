@@ -50,7 +50,7 @@ def test_r1_table_and_charts_from_results(tmp_path):
 
 def test_r2_r3_p1_p2_sections(tmp_path):
     r = tmp_path / "r"
-    write_result(r / "sweep.json", {"kind": "sweep", "points": [{"hours": 1, "wer": 0.6, "mer": 0.5},
+    write_result(r / "sweep.json", {"kind": "sweep", "baseline": {"wer": 0.9, "mer": 0.8, "switch_point_error": 0.7}, "points": [{"hours": 1, "wer": 0.6, "mer": 0.5},
                                                               {"hours": 10, "wer": 0.4, "mer": 0.3}]})
     write_result(r / "r3.json", {"kind": "r3", "points": [
         {"quantization": "int8", "wer": 0.3, "latency_p50_ms": 100, "latency_p95_ms": 150, "memory_mb": 600},
