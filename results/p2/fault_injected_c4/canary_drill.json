@@ -1,0 +1,45 @@
+{
+  "created_utc": "2026-12-06T21:48:26Z",
+  "decisions": [
+    {
+      "action": "rollback",
+      "healthy": false,
+      "next_weight": null,
+      "reason": "fast burn 65.7x >= 14.4x"
+    }
+  ],
+  "kind": "canary_drill",
+  "load": {
+    "concurrency": 4,
+    "window_seconds": 240,
+    "workload": "tel_mulaw, 50 clips cycled"
+  },
+  "outcome": "rolled_back",
+  "platform": "cloud_run_l4",
+  "scenario": "fault-injected canary (30% HTTP 500), 4 client workers",
+  "schema_version": 1,
+  "slo": {
+    "availability_target": 0.995,
+    "fast_burn_threshold": 14.4,
+    "healthy_windows_to_promote": 3,
+    "latency_p95_ms": 3000,
+    "steps": [
+      10,
+      50,
+      100
+    ]
+  },
+  "synthetic": false,
+  "timeline": [
+    {
+      "canary": {
+        "errors": 23,
+        "p95_ms": 2004.8848230000076,
+        "requests": 70
+      },
+      "stable_requests": 653,
+      "t_utc": "2026-12-06T21:48:04Z",
+      "weight": 10
+    }
+  ]
+}

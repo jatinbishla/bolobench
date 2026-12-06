@@ -338,6 +338,7 @@ def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     if not (test_rows or ho_rows):
         return lines + [PENDING, ""], [f"R4 (diverse data + augmentation): {PENDING}"]
     findings: list[str] = []
+    headline: dict = {}
     lines += ["Whisper-small + LoRA on a 22 h mixture (MUCS 10 h as in h10, IndicVoices, Kathbath, FLEURS) with on-the-fly telephony "
               "and noise augmentation; plan and criteria fixed in `docs/R4_PLAN.md` before the run. The telephony conditions are inside "
               "the augmentation family on purpose, so `tel_*` results are in-family, not proof of robustness to an unseen codec.", ""]
@@ -362,6 +363,7 @@ def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                   ("h10 (fp16)", {c: h10t[(H10_T, c)]["metrics"]["mer"] for c in conds if (H10_T, c) in h10t})]
         series += [(rn, {c: cloud[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in cloud}) for rn in cloud_names]
         _grouped_bars(ax, conds, series, "R4: MER by condition, MUCS R1 test subset")
+        headline = {"mucs": (conds, series)}
         lines += [f"![R4 MUCS test]({rel}/{_save(fig, charts_dir, 'r4_mucs_test_mer.png')})", ""]
         if (R4_T, "clean16k") in r4t:
             top = r4t[(R4_T, "clean16k")]
@@ -402,7 +404,13 @@ def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                   ("h10 (int8)", {c: idx[(H10_HO, c)]["metrics"]["mer"] for c in conds if (H10_HO, c) in idx})]
         series += [(lb, {c: idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in idx}) for rn, lb in others]
         _grouped_bars(ax, conds, series, "R4: MER by condition, author-recorded held-out set")
+        headline["ho"] = (conds, series)
         lines += [f"![R4 held-out]({rel}/{_save(fig, charts_dir, 'r4_heldout_mer.png')})", ""]
+        if "mucs" in headline:  # README headline chart: both test sets side by side, same series as the tables above
+            fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
+            for ax, key, title in zip(axes, ("mucs", "ho"), ("MUCS R1 test subset (500 utterances)", "Held-out, one speaker (175 utterances)")):
+                _grouped_bars(ax, *headline[key], title)
+            _save(fig, charts_dir, "headline_mer.png")
         parts = [f"{c} {_mer(idx[(R4_HO, c)])}% (h10 {_mer(idx.get((H10_HO, c)))}%)" for c in conds]
         gem = _mer(idx.get(("gemini", "clean16k")))
         findings.append(f"R4 on the {n}-utterance held-out set, MER (h10 in brackets, both CT2 int8): " + ", ".join(parts)
@@ -566,7 +574,7 @@ def p2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     cs = [r for r in results if r.get("kind") in ("canary", "canary_drill")]
     if not cs:
         return lines + [PENDING, ""], [f"P2 (canary rollback): {PENDING}"]
-    cs = sorted(cs, key=lambda r: r.get("scenario", r.get("outcome", "")))
+    cs = sorted(cs, key=lambda r: (r.get("load", {}).get("concurrency", 0), r.get("scenario", r.get("outcome", ""))))
     lines += ["The canary in the fault-injection scenario is **not a worse model**: it is the same checkpoint with 30% of requests "
               "made to fail by `CHAOS_ERROR_RATE`. The healthy control is the same revision without the fault.", ""]
     findings, fig_rows = [], []
@@ -585,19 +593,29 @@ def p2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                         f"observation windows, worst canary error ratio {worst:.2f}" + (f", rollback reason: {why}." if why else "."))
     cav = ("P2 caveats: the faulty canary is the same checkpoint with 30% of requests made to fail (fault injection), not a worse "
            "model, so it shows the rollback mechanics rather than quality-regression detection.")
-    healthy_rb = next((c for c in cs if "healthy" in c.get("scenario", "") and c["outcome"] == "rolled_back"), None)
-    if healthy_rb:
-        why = next((r["reason"] for r in _drill_rows(healthy_rb) if r["action"] == "rollback"), "")
-        cav += (f" The healthy control also rolled back ({why}) under saturating client load, so the p95 SLO is tight for one L4 at "
-                "that concurrency; a lower-concurrency control was run but its result file was lost with the job.")
+    healthy = [c for c in cs if "healthy" in (c.get("scenario") or "")]
+    rb = [c for c in healthy if c["outcome"] == "rolled_back"]
+    ok = [c for c in healthy if c["outcome"] == "promoted"]
+    if rb:
+        why = next((r["reason"] for r in _drill_rows(rb[0]) if r["action"] == "rollback"), "")
+        cw = rb[0].get("load", {}).get("concurrency", "?")
+        cav += (f" The healthy control at {cw} workers also rolled back ({why}): at that load one L4 is saturated, so the gate "
+                "could not tell a bad release from an overloaded instance.")
+    if ok:
+        cw = ok[0].get("load", {}).get("concurrency", "?")
+        cav += (f" At {cw} workers (below the saturation point measured in P1) the healthy canary was promoted through 10, 50 and 100%, "
+                "so the p95 gate passes a good release when the single L4 is not overloaded; its p95 at the 50% step is the closest "
+                "approach to the 3 s SLO. The earlier 8-worker control was lost (its result file was written to the job's ephemeral "
+                "disk); the drill now uploads after every window.")
     findings.append(cav)
-    fig, ax = plt.subplots(figsize=(7, 3.5))
-    for scen, rows in fig_rows:
-        ax.step(range(len(rows)), [r["weight"] for r in rows], where="post", label=f"{scen}: canary weight %")
-        ax.plot(range(len(rows)), [100 * r["ratio"] for r in rows], ".-", label=f"{scen}: error ratio %")
-    ax.set_xlabel("observation window")
-    ax.set_title("P2: rollout timeline")
-    ax.legend(fontsize=7)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=True)
+    for ax, load in zip(axes, sorted({c.get("load", {}).get("concurrency", 0) for c in cs})):
+        for scen, rows in [fr for fr, c in zip(fig_rows, cs) if c.get("load", {}).get("concurrency", 0) == load]:
+            ax.step(range(len(rows)), [r["weight"] for r in rows], where="post", label=f"{scen}: canary weight %")
+            ax.plot(range(len(rows)), [100 * r["ratio"] for r in rows], ".-", label=f"{scen}: error ratio %")
+        ax.set_xlabel("observation window")
+        ax.set_title(f"P2: rollout timeline, {load} client workers")
+        ax.legend(fontsize=6)
     lines += [f"![P2]({rel}/{_save(fig, charts_dir, 'p2_canary_timeline.png')})", ""]
     return lines, findings
 

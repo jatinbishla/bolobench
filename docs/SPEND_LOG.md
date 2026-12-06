@@ -21,6 +21,11 @@ Times are UTC. Costs are computed from wall-clock durations, not read from the i
 | 13 | P2 serving: canary revision `-00010-rid` instance (healthy canary; stopped by service delete) | 15:39:10 | 16:22:02 | L4, 42.87 min x $1.705/h | 1.218 |
 | 14 | P2 client jobs `bolobench-p2` x 5 executions (2 failed on actuator-ack bugs, 3 completed; CPU only, 4 vCPU / 8 GiB) | 15:01:54 | 16:21:03 | 3,555 s x (4 x 0.0000216 + 8 x 0.0000024) | 0.376 |
 | 15 | Cloud Build export of the R4 adapter (86ef5e51, success, 3 variants r4-int8 / r4-int8_float16 / r4-float16 in the models bucket; a first submit failed at source access, no build ran; retried with the source staged in the models bucket via `--gcs-source-staging-dir`) | 20:28:59 | 20:31:05 | E2_HIGHCPU_8, 2.09 min x 0.0162 | 0.034 |
+| 16 | Cloud Build image `serve:9534eae` (6a70fe01; drill now uploads every window and refuses to run as a job without --upload-to) | 21:09:07 | 21:12:57 | e2-standard-2, 3.83 min | 0.00 (free minutes; list price 0.023) |
+| 17 | P2 re-run serving: stable revision `-00001-v67` instance (service created 21:13:11; read as up until the service delete at 21:48:51) | 21:13:11 | 21:48:51 | L4, 8 vCPU / 32 GiB, 35.65 min x $1.705/h | 1.013 |
+| 18 | P2 re-run serving: healthy canary revision `-00002-ceb` instance (deployed 21:14:17; revision deleted 21:42:52 after the healthy drill) | 21:14:17 | 21:42:52 | L4, 28.58 min x $1.705/h | 0.812 |
+| 19 | P2 re-run serving: fault-injected canary revision `-00007-gah` instance (deployed 21:42:20; stopped by the service delete) | 21:42:20 | 21:48:51 | L4, 6.52 min x $1.705/h | 0.185 |
+| 20 | P2 re-run client job `bolobench-p2` x 2 executions (healthy c4 `-9mmmg` 21:15:19-21:41:15; fault-injected c4 `-fpbrw` 21:43:06-21:48:30; CPU only, 4 vCPU / 8 GiB; both exit 0) | 21:15:19 | 21:48:30 | 1,879 s x (4 x 0.0000216 + 8 x 0.0000024) | 0.198 |
 
 Notes on rows 9-14:
 - The service shape was read from the CreateService / ReplaceService audit entries: 8 vCPU / 32 GiB, 1 L4, cpu-throttling off, maxScale 1 (per revision), minScale 0, containerConcurrency 16. That is the `config.yaml` `cloud_run_l4_usd_per_hour: 1.705` shape (0.00022404 + 8 x 0.0000216 + 32 x 0.0000024 USD/s). It is not the 4 vCPU / 16 GiB shape ($1.256/h) used by the R3 job in rows 7-8, so service rows use $1.705/h.
@@ -38,14 +43,33 @@ Notes on rows 9-14:
 | Row 15 (R4 export, Cloud Build CPU, counted under the same USD 12 cap) | 0.034 |
 | Rows 9, 11, 12, 13 (P1 + P2 L4 service instances, 170.28 instance-min at $1.705/h) | 4.839 |
 | Rows 10, 14 (P1/P2 client jobs) | 0.397 |
-| **Total computed** | **6.445** |
-| **Total in INR at Rs 92.44** | **Rs 595.8** |
+| Rows 16-20 (P2 re-run at 4 workers: image build free, L4 instances 70.75 instance-min, client jobs; Part A subtotal 2.209 against its USD 3 cap) | 2.209 |
+| **Total computed** | **8.654** |
+| **Total in INR at Rs 92.44** | **Rs 800.0** |
 
-This is computed from wall-clock durations and published prices. It is not an invoice; the billing export lags by about a day, so reconcile against the actual bill when it appears. It is under the USD 12 hard cap and the USD 11 stop threshold.
+This is computed from wall-clock durations and published prices. It is not an invoice; the billing export lags by about a day, so reconcile against the actual bill when it appears. It is under the USD 12 hard cap and the USD 11 stop threshold (headroom USD 3.35).
 
 ## Teardown verification (2026-12-06 16:25 UTC, read-only, `--project=bolobench`)
 
 Service `bolobench` deleted 16:22:02 UTC; jobs `bolobench-p1`, `bolobench-p2` deleted 16:22:06-16:22:08 UTC; `bolobench-r3` deleted earlier.
+
+```
+asia-southeast1 services: Listed 0 items.   jobs: Listed 0 items.
+asia-south1     services: Listed 0 items.   jobs: Listed 0 items.
+europe-west4    services: Listed 0 items.   jobs: Listed 0 items.
+us-central1     services: Listed 0 items.   jobs: Listed 0 items.
+gcloud container clusters list: (no output, no clusters)
+gcloud compute instances list: Listed 0 items.
+```
+
+Notes on rows 16-20:
+- The 8-worker re-run of the healthy control was replaced by a 4-worker pair (healthy and fault-injected) so both runs use the same load; both result files were uploaded to the results bucket by the drill itself and copied to `results/p2/healthy_c4/` and `results/p2/fault_injected_c4/`.
+- Service shape and idle behaviour are as in the notes above (8 vCPU / 32 GiB, 1 L4, maxScale 1 per revision, minScale 0). The healthy canary revision was deleted before the fault-injected canary was deployed so its idle instance did not keep billing.
+- The stable instance is read as up from service creation to the service delete (requests were continuous), the same rule as row 11.
+
+## Teardown verification, P2 re-run (2026-12-06 21:49 UTC, `--project=bolobench`)
+
+Service `bolobench` deleted 21:48:51 UTC (audit log); job `bolobench-p2` deleted 21:48:56 UTC.
 
 ```
 asia-southeast1 services: Listed 0 items.   jobs: Listed 0 items.

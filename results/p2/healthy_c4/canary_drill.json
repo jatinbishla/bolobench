@@ -1,0 +1,125 @@
+{
+  "created_utc": "2026-12-06T21:41:11Z",
+  "decisions": [
+    {
+      "action": "hold",
+      "healthy": true,
+      "next_weight": null,
+      "reason": "healthy 1/3"
+    },
+    {
+      "action": "hold",
+      "healthy": true,
+      "next_weight": null,
+      "reason": "healthy 2/3"
+    },
+    {
+      "action": "promote",
+      "healthy": true,
+      "next_weight": 50,
+      "reason": "3 healthy windows"
+    },
+    {
+      "action": "hold",
+      "healthy": true,
+      "next_weight": null,
+      "reason": "healthy 1/3"
+    },
+    {
+      "action": "hold",
+      "healthy": true,
+      "next_weight": null,
+      "reason": "healthy 2/3"
+    },
+    {
+      "action": "promote",
+      "healthy": true,
+      "next_weight": 100,
+      "reason": "3 healthy windows"
+    }
+  ],
+  "kind": "canary_drill",
+  "load": {
+    "concurrency": 4,
+    "window_seconds": 240,
+    "workload": "tel_mulaw, 50 clips cycled"
+  },
+  "outcome": "promoted",
+  "platform": "cloud_run_l4",
+  "scenario": "healthy canary, 4 client workers (below saturation)",
+  "schema_version": 1,
+  "slo": {
+    "availability_target": 0.995,
+    "fast_burn_threshold": 14.4,
+    "healthy_windows_to_promote": 3,
+    "latency_p95_ms": 3000,
+    "steps": [
+      10,
+      50,
+      100
+    ]
+  },
+  "synthetic": false,
+  "timeline": [
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 1183.3630447000003,
+        "requests": 67
+      },
+      "stable_requests": 636,
+      "t_utc": "2026-12-06T21:20:19Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 909.9767878500078,
+        "requests": 82
+      },
+      "stable_requests": 666,
+      "t_utc": "2026-12-06T21:24:20Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 678.4439214499629,
+        "requests": 64
+      },
+      "stable_requests": 650,
+      "t_utc": "2026-12-06T21:28:22Z",
+      "weight": 10
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 2396.487962500004,
+        "requests": 546
+      },
+      "stable_requests": 507,
+      "t_utc": "2026-12-06T21:32:45Z",
+      "weight": 50
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 1834.680539400097,
+        "requests": 547
+      },
+      "stable_requests": 519,
+      "t_utc": "2026-12-06T21:36:46Z",
+      "weight": 50
+    },
+    {
+      "canary": {
+        "errors": 0,
+        "p95_ms": 2173.985695099884,
+        "requests": 502
+      },
+      "stable_requests": 544,
+      "t_utc": "2026-12-06T21:40:47Z",
+      "weight": 50
+    }
+  ]
+}
