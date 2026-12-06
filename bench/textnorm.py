@@ -119,6 +119,32 @@ def skeleton(word: str) -> str:
     return re.sub(r"(.)\1+", r"\1", w)
 
 
+def collapse_repeats(text: str, min_repeats: int = 3, max_ngram: int = 6) -> str:
+    """Collapse decoder repetition loops: an n-gram (n <= max_ngram) repeated `min_repeats` or more times in a row becomes one copy.
+
+    Greedy Whisper decoding without temperature fallback can emit hundreds of copies of one word on short or unclear
+    audio. Applied to every runner's hypothesis before scoring (docs/metrics.md); ordinary doubled words are untouched.
+    """
+    toks = text.split()
+    out: list[str] = []
+    i = 0
+    while i < len(toks):
+        step = 1
+        for n in range(1, min(max_ngram, len(toks) - i) + 1):
+            gram = toks[i:i + n]
+            reps = 1
+            while toks[i + reps * n:i + (reps + 1) * n] == gram:
+                reps += 1
+            if reps >= min_repeats:
+                step, gram_out = reps * n, gram
+                out.extend(gram_out)
+                break
+        else:
+            out.append(toks[i])
+        i += step
+    return " ".join(out)
+
+
 # --- sentence-level -----------------------------------------------------------------------------------------------
 def has_devanagari(s: str) -> bool:
     return bool(_DEV_RE.search(s))

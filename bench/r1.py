@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from bench import metrics
+from bench import metrics, textnorm
 from bench.results import new_bench_result, write_result
 from bench.run import estimate_cost, make_resolver
 from bench.runners.impl import ChirpRunner, GeminiRunner, WhisperLocalRunner
@@ -122,11 +122,16 @@ def score(names: list[str], records: list[dict], conditions: list[str], out: Pat
                 print(f"skip {label} {cond}: {len(c)}/{len(records)} cached")
                 continue
             refs = [r["text"] for r in records]
-            hyps = [c[r["id"]]["hyp"] for r in records]
+            raw_hyps = [c[r["id"]]["hyp"] for r in records]
+            hyps = [textnorm.collapse_repeats(h) for h in raw_hyps]
             lat = [c[r["id"]]["latency_ms"] for r in records]
             m = metrics.compute_all(refs, hyps, [r.get("entities") or [] for r in records])
+            n_loops = sum(1 for a, b in zip(raw_hyps, hyps, strict=True) if a != b)
             secs = sum(r["duration_s"] for r in records)
-            extra = {"n_empty_hyp": sum(1 for h in hyps if not h.strip())}
+            extra = {"n_empty_hyp": sum(1 for h in hyps if not h.strip()), "n_loop_collapsed": n_loops}
+            if n_loops:  # keep the uncollapsed numbers next to the reported ones
+                mu = metrics.compute_all(refs, raw_hyps, [r.get("entities") or [] for r in records])
+                extra["metrics_without_loop_collapse"] = {k: mu[k] for k in ("wer", "cer", "mer", "switch_point_error")}
             cost = rn.cost_usd(secs) if rn else 0.0
             if name == "gemini":
                 u = [c[r["id"]].get("usage") for r in records]

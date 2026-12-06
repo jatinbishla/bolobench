@@ -54,3 +54,13 @@ def test_canon_pair_credits_script_variants_only():
     assert mer(["गति slow set करें"], ["गति स्लो रीसेट करें"]) > 0.0
     # symmetric across runners: the credit depends only on the (ref, hyp) pair
     assert mer([ref], ["इस animation पर click करें"]) == 0.0
+
+
+def test_collapse_repeats_only_loops():
+    from bench.textnorm import collapse_repeats
+
+    assert collapse_repeats("तो तो तो तो तो अब") == "तो अब"
+    assert collapse_repeats("animation animation की सूची") == "animation animation की सूची"
+    assert collapse_repeats("a b c a b c a b c d") == "a b c d"
+    assert collapse_repeats("") == ""
+    assert collapse_repeats("एक दो तीन चार") == "एक दो तीन चार"  # no loop: must terminate and keep all words

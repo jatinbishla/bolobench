@@ -89,3 +89,23 @@ skeleton can pair two different words that share consonants, plural or case suff
 by the language tagger. MER is therefore still a conservative estimate for runners that transliterate English into
 Devanagari. Version numbers differ in the reference convention (`334` in the reference, `3.3.4` from every runner) and are
 counted as errors for everyone.
+
+## Whisper decoding settings and repetition-loop collapse (R1)
+
+Local Whisper runs (faster-whisper, CPU, int8, language forced to `hi`) use **greedy decoding with no temperature fallback**
+(`beam_size=1, temperature=0`). The library default (beam 5 plus fallback) measured about 2.5x slower on the 16 GB Mac used
+for R1, and the full run would not have finished. The cost is that Whisper-small, which is weak on Hindi, falls into
+repetition loops on roughly 35 to 40 percent of utterances (hundreds of copies of one word), which would turn every such
+utterance into a very large insertion count and say more about the decoder setting than about the model. So `bench/r1.py`
+scores every runner's hypothesis after `textnorm.collapse_repeats`: an n-gram (n up to 6) repeated three or more times in a
+row is reduced to one copy. Cloud runners are unaffected (no hypothesis changes); Whisper-large-v3-turbo changes on about
+5 percent of utterances. Each result file records `n_loop_collapsed` and, when anything changed, the metrics without the
+collapse under `metrics_without_loop_collapse`. Whisper-small numbers are therefore "greedy decoding, loops collapsed" and
+are not its best achievable score with default decoding.
+
+## Latency in R1 results
+
+R1 latencies are wall-clock per request measured while three cloud runners and two local Whisper processes shared one
+slow uplink and one throttled CPU. Cloud latencies include upload queueing (p95 of minutes at times) and local Whisper
+latencies include CPU contention. Use them only to see that something was slow, not to compare models; P1 measures
+latency properly.
