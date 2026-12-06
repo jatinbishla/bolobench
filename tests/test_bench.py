@@ -90,7 +90,8 @@ def test_gemini_runner_uses_wrapper():
     assert GeminiRunner(client, 0.01).transcribe("a.wav") == "hello"
 
 
-def test_whisper_runner_with_fake_model():
+def test_whisper_runner_with_fake_model(monkeypatch):
+    monkeypatch.setattr("bench.runners.impl._decode_16k", lambda p: p)
     seg = MagicMock(text=" kal meeting hai ")
     model = MagicMock()
     model.transcribe.return_value = ([seg, seg], None)

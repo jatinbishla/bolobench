@@ -10,21 +10,47 @@ from pathlib import Path
 from typing import Any
 
 
+def audio_bytes(path: str | Path) -> tuple[bytes, str]:
+    """Lossless FLAC re-encode of a WAV before upload: halves the bytes on a slow uplink and decodes to identical samples.
+
+    Falls back to the original bytes (WAV) if ffmpeg is missing or fails.
+    """
+    import subprocess
+
+    from data.audio import ffmpeg_exe
+
+    try:
+        out = subprocess.run([ffmpeg_exe(), "-v", "error", "-i", str(path), "-c:a", "flac", "-compression_level", "8", "-f", "flac", "-"],
+                             check=True, capture_output=True).stdout
+        if out:
+            return out, "audio/flac"
+    except (RuntimeError, subprocess.CalledProcessError, OSError):
+        pass
+    return Path(path).read_bytes(), "audio/wav"
+
+
 class SttClient:
     """Speech-to-Text v2 (Chirp) synchronous recognise."""
 
     def __init__(self, project: str, location: str, model: str, language_codes: list[str]):
         self.project, self.location, self.model, self.language_codes = project, location, model, language_codes
+        self._client = None
+
+    def _speech_client(self):
+        if self._client is None:  # one client per instance: creating one per call costs seconds each
+            from google.api_core.client_options import ClientOptions
+            from google.cloud.speech_v2 import SpeechClient
+
+            endpoint = (
+                "speech.googleapis.com" if self.location == "global" else f"{self.location}-speech.googleapis.com"
+            )
+            self._client = SpeechClient(client_options=ClientOptions(api_endpoint=endpoint))
+        return self._client
 
     def recognize(self, audio_path: str | Path) -> str:
-        from google.api_core.client_options import ClientOptions
-        from google.cloud.speech_v2 import SpeechClient
         from google.cloud.speech_v2.types import cloud_speech
 
-        endpoint = (
-            "speech.googleapis.com" if self.location == "global" else f"{self.location}-speech.googleapis.com"
-        )
-        client = SpeechClient(client_options=ClientOptions(api_endpoint=endpoint))
+        client = self._speech_client()
         config = cloud_speech.RecognitionConfig(
             auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),
             language_codes=self.language_codes,
@@ -33,7 +59,7 @@ class SttClient:
         request = cloud_speech.RecognizeRequest(
             recognizer=f"projects/{self.project}/locations/{self.location}/recognizers/_",
             config=config,
-            content=Path(audio_path).read_bytes(),
+            content=audio_bytes(audio_path)[0],
         )
         response = client.recognize(request=request)
         return " ".join(r.alternatives[0].transcript.strip() for r in response.results if r.alternatives)
@@ -48,16 +74,27 @@ class GeminiClient:
         "Output only the transcript, no commentary."
     )
 
-    def __init__(self, project: str, location: str, model: str):
-        self.project, self.location, self.model = project, location, model
+    def __init__(self, project: str, location: str, model: str, thinking_level: str | None = None):
+        self.project, self.location, self.model, self.thinking_level = project, location, model, thinking_level
+        self._client = None
+        self.last_usage: dict = {}  # token counts of the most recent call (per thread is not guaranteed)
 
     def transcribe(self, audio_path: str | Path, mime_type: str = "audio/wav") -> str:
         from google import genai
         from google.genai import types
 
-        client = genai.Client(vertexai=True, project=self.project, location=self.location)
-        part = types.Part.from_bytes(data=Path(audio_path).read_bytes(), mime_type=mime_type)
-        resp = client.models.generate_content(model=self.model, contents=[self.PROMPT, part])
+        if self._client is None:
+            self._client = genai.Client(vertexai=True, project=self.project, location=self.location)
+        data, mime_type = audio_bytes(audio_path)
+        part = types.Part.from_bytes(data=data, mime_type=mime_type)
+        cfg = None
+        if self.thinking_level:
+            cfg = types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level=self.thinking_level))
+        resp = self._client.models.generate_content(model=self.model, contents=[self.PROMPT, part], config=cfg)
+        u = resp.usage_metadata
+        self.last_usage = {"prompt": getattr(u, "prompt_token_count", 0) or 0,
+                           "output": getattr(u, "candidates_token_count", 0) or 0,
+                           "thoughts": getattr(u, "thoughts_token_count", 0) or 0}
         return (resp.text or "").strip()
 
 

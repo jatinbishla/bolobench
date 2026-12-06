@@ -51,26 +51,40 @@ class GeminiRunner:
         return audio_minutes_cost(audio_seconds, self.usd_per_minute)
 
 
+def _decode_16k(path: str):
+    """Decode any audio file to 16 kHz mono float32 with ffmpeg (faster-whisper's own PyAV decoder is skipped)."""
+    import subprocess
+
+    import numpy as np
+
+    from data.audio import ffmpeg_exe
+
+    raw = subprocess.run([ffmpeg_exe(), "-v", "error", "-i", str(path), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                         check=True, capture_output=True).stdout
+    return np.frombuffer(raw, dtype=np.float32)
+
+
 class WhisperLocalRunner:
     """faster-whisper on this machine (optional dependency: pip install faster-whisper). Free, so unguarded."""
 
     paid = False
 
-    def __init__(self, size: str = "base", compute_type: str = "int8", device: str = "auto", model=None):
+    def __init__(self, size: str = "base", compute_type: str = "int8", device: str = "auto", model=None, cpu_threads: int = 0):
         self.name, self.model_id = f"whisper-{size}", f"faster-whisper/{size}/{compute_type}"
         self._model = model
         self._args = (size, device, compute_type)
+        self._cpu_threads = cpu_threads
 
     def _load(self):
         if self._model is None:
             from faster_whisper import WhisperModel
 
             size, device, compute_type = self._args
-            self._model = WhisperModel(size, device=device, compute_type=compute_type)
+            self._model = WhisperModel(size, device=device, compute_type=compute_type, cpu_threads=self._cpu_threads)
         return self._model
 
     def transcribe(self, audio_path: str, record: dict | None = None) -> str:
-        segments, _ = self._load().transcribe(audio_path, language="hi", task="transcribe", beam_size=5)
+        segments, _ = self._load().transcribe(_decode_16k(audio_path), language="hi", task="transcribe", beam_size=5)
         return " ".join(s.text.strip() for s in segments)
 
     def cost_usd(self, audio_seconds: float) -> float:

@@ -22,6 +22,11 @@ models:
   chirp:
     model: chirp_3               # hi-IN: chirp_3 in eu and us; chirp_2 in asia-southeast1, europe-west4, us-central1 (bench/r1.py CHIRP)
     language_codes: ["hi-IN", "en-IN"]
+  # R1 compares both Chirp generations. Regions hi-IN is documented for (2026-12-06): chirp_3 in eu and us; chirp_2 in
+  # asia-southeast1, europe-west4 and us-central1. chirp_2 rejects more than one language code in those regions.
+  chirp_variants:
+    chirp_3: {location: eu, language_codes: ["hi-IN", "en-IN"]}
+    chirp_2: {location: asia-southeast1, language_codes: ["hi-IN"]}
   gemini:
     model: gemini-3.8-flash      # confirmed to exist on Vertex (global endpoint) and to accept audio, 2026-12-06
     location: global
@@ -33,6 +38,7 @@ models:
     endpoint: http://localhost:8080   # serve API; override with the GKE / Cloud Run URL
 
 bench:
+  r1_runners: ["chirp_3", "chirp_2", "gemini", "whisper_small", "whisper_large-v3-turbo"]
   runners: ["mock"]              # offline default; add chirp, gemini, whisper_local, finetuned for real runs
   conditions: ["clean16k", "tel_mulaw", "tel_loss2", "tel_loss5", "tel_loss10", "tel_snr20", "tel_snr10"]
   split: test
