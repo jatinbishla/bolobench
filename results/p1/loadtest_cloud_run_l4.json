@@ -1,0 +1,94 @@
+{
+  "created_utc": "2026-12-06T14:58:46Z",
+  "endpoint_label": "cloud_run_l4",
+  "kind": "loadtest",
+  "platform": "cloud_run_l4",
+  "points": [
+    {
+      "audio_x_realtime": 12.336411769319737,
+      "concurrency": 1,
+      "errors": 0,
+      "p50_ms": 385.40972150000385,
+      "p95_ms": 865.334801450002,
+      "p99_ms": 3089.435379489996,
+      "requests": 20,
+      "throughput_rps": 1.7370334792058204,
+      "wall_s": 11.513882858000002
+    },
+    {
+      "audio_x_realtime": 18.639242637170632,
+      "concurrency": 2,
+      "errors": 0,
+      "p50_ms": 650.5584739999967,
+      "p95_ms": 1049.9456169999974,
+      "p99_ms": 1426.1920985999955,
+      "requests": 20,
+      "throughput_rps": 2.624506144349568,
+      "wall_s": 7.620481302000002
+    },
+    {
+      "audio_x_realtime": 16.611404385146265,
+      "concurrency": 5,
+      "errors": 0,
+      "p50_ms": 1504.6909500000042,
+      "p95_ms": 2081.680797400005,
+      "p99_ms": 3346.474581879993,
+      "requests": 20,
+      "throughput_rps": 2.3389755540898713,
+      "wall_s": 8.550752044
+    },
+    {
+      "audio_x_realtime": 19.3862094519109,
+      "concurrency": 10,
+      "errors": 0,
+      "p50_ms": 3542.8609959999985,
+      "p95_ms": 5145.184356400001,
+      "p99_ms": 6117.519041870008,
+      "requests": 40,
+      "throughput_rps": 2.6194040605203215,
+      "wall_s": 15.270649001000002
+    },
+    {
+      "audio_x_realtime": 18.960799655040145,
+      "concurrency": 25,
+      "errors": 0,
+      "p50_ms": 8204.372060000003,
+      "p95_ms": 9958.61968435,
+      "p99_ms": 10573.537230150007,
+      "requests": 100,
+      "throughput_rps": 2.9391576095611827,
+      "wall_s": 34.023354064
+    },
+    {
+      "audio_x_realtime": 17.571578761795813,
+      "concurrency": 50,
+      "errors": 15,
+      "p50_ms": 15371.616431999995,
+      "p95_ms": 25659.152467400017,
+      "p99_ms": 27203.254083479995,
+      "requests": 200,
+      "throughput_rps": 2.780265536795663,
+      "wall_s": 66.54040686100001
+    },
+    {
+      "audio_x_realtime": 17.331649668735686,
+      "concurrency": 100,
+      "errors": 249,
+      "p50_ms": 15428.432891,
+      "p95_ms": 26302.680836500003,
+      "p99_ms": 29689.089255,
+      "requests": 400,
+      "throughput_rps": 2.6837708044701727,
+      "wall_s": 56.264119033000014
+    }
+  ],
+  "price_usd_per_hour": 1.705,
+  "prices_verified": true,
+  "schema_version": 1,
+  "summary": {
+    "best_concurrency_within_budget": 2,
+    "cost_per_audio_hour_usd": 0.09147367375323855,
+    "max_audio_x_realtime_within_budget": 18.639242637170632
+  },
+  "synthetic": false
+}
