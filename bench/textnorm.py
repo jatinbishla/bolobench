@@ -89,6 +89,36 @@ def phonetic_key(word: str) -> str:
     return w
 
 
+def script_of(word: str) -> str:
+    """'dev' for a word containing Devanagari, 'num' for one containing a digit, else 'lat'."""
+    if any(c.isdigit() for c in word):
+        return "num"
+    return "dev" if has_devanagari(word) else "lat"
+
+
+_ASPIRATES = (("chh", "C"), ("ch", "C"), ("sh", "S"), ("kh", "k"), ("gh", "g"), ("th", "t"), ("dh", "d"), ("bh", "b"),
+              ("jh", "j"), ("ph", "f"))
+
+
+def skeleton(word: str) -> str:
+    """Consonant skeleton used ONLY to pair a word with its other-script spelling (see docs/metrics.md, R1 change).
+
+    Devanagari is transliterated first; then English orthography is folded toward the same coarse sound classes
+    (tion -> shn, ck -> k, c -> k/s, qu -> kw, x -> ks, ph -> f, w -> v, aspirates collapsed) and all vowels are dropped.
+    Very lossy by design, which is why it is never used on its own: metrics only accept a match between two words
+    of different scripts.
+    """
+    w = devanagari_to_latin(word) if has_devanagari(word) else word
+    w = re.sub(r"[^a-z]", "", w.lower())
+    w = re.sub(r"^wr", "r", w)  # silent w: writer
+    w = re.sub(r"[st]ion", "Sn", w).replace("ck", "k").replace("qu", "kw").replace("x", "ks")
+    w = re.sub(r"c(?=[eiy])", "s", w).replace("c", "k").replace("ow", "o").replace("w", "v").replace("z", "j")
+    for a, b in _ASPIRATES:
+        w = w.replace(a, b)
+    w = re.sub(r"[aeiouy]", "", w)
+    return re.sub(r"(.)\1+", r"\1", w)
+
+
 # --- sentence-level -----------------------------------------------------------------------------------------------
 def has_devanagari(s: str) -> bool:
     return bool(_DEV_RE.search(s))

@@ -42,7 +42,7 @@ def build(name: str, cfg: dict, cpu_threads: int = 0):
                          get(cfg, "prices.gemini_usd_per_audio_minute"))
         return r
     if name.startswith("whisper_"):
-        r = WhisperLocalRunner(size=name.split("_", 1)[1], cpu_threads=cpu_threads)
+        r = WhisperLocalRunner(size=name.split("_", 1)[1], cpu_threads=cpu_threads, beam_size=1, temperature=0.0)  # greedy, no fallback: 2.5x faster on this Mac, same for every Whisper size
         r.name = name.replace("_", "-")
         return r
     raise KeyError(name)
@@ -90,6 +90,10 @@ def transcribe(runner, records: list[dict], cond: str, resolve, workers: int) ->
         path = resolve(rec, cond)
         t0 = time.perf_counter()
         hyp = with_retries(lambda: runner.transcribe(path, rec))
+        for _ in range(2 if runner.paid else 0):  # an empty cloud reply is often transient (Gemini returns blanks): ask again
+            if hyp.strip():
+                break
+            hyp = with_retries(lambda: runner.transcribe(path, rec))
         d = {"id": rec["id"], "hyp": hyp, "latency_ms": (time.perf_counter() - t0) * 1000.0}
         usage = getattr(getattr(runner, "client", None), "last_usage", None)
         if usage and not isinstance(runner, WhisperLocalRunner):
@@ -139,7 +143,7 @@ def score(names: list[str], records: list[dict], conditions: list[str], out: Pat
                 cost = sum(math.ceil(r["duration_s"]) for r in records) / 60.0 * get(cfg, "prices.chirp_usd_per_audio_minute")
                 v = get(cfg, "models.chirp_variants")[name]
                 extra["location"], extra["language_codes"] = v["location"], v["language_codes"]
-            res = new_bench_result(runner=label, model_id=rn.model_id if rn else f"faster-whisper/{name.split('_', 1)[1]}/int8",
+            res = new_bench_result(runner=label, model_id=rn.model_id if rn else f"faster-whisper/{name.split('_', 1)[1]}/int8/greedy",
                                    condition=cond, split="test", dataset=dataset, metrics=m, latencies_ms=lat,
                                    audio_seconds=secs, cost_usd=cost, synthetic=False, extra=extra | {"experiment": "R1"})
             write_result(out / f"{label}__{cond}__test.json", res)

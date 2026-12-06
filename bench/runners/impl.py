@@ -69,11 +69,13 @@ class WhisperLocalRunner:
 
     paid = False
 
-    def __init__(self, size: str = "base", compute_type: str = "int8", device: str = "auto", model=None, cpu_threads: int = 0):
+    def __init__(self, size: str = "base", compute_type: str = "int8", device: str = "auto", model=None, cpu_threads: int = 0,
+                 beam_size: int = 5, temperature: float | list[float] | None = None):
         self.name, self.model_id = f"whisper-{size}", f"faster-whisper/{size}/{compute_type}"
         self._model = model
         self._args = (size, device, compute_type)
         self._cpu_threads = cpu_threads
+        self._decode = {"beam_size": beam_size, **({"temperature": temperature} if temperature is not None else {})}
 
     def _load(self):
         if self._model is None:
@@ -84,7 +86,7 @@ class WhisperLocalRunner:
         return self._model
 
     def transcribe(self, audio_path: str, record: dict | None = None) -> str:
-        segments, _ = self._load().transcribe(_decode_16k(audio_path), language="hi", task="transcribe", beam_size=5)
+        segments, _ = self._load().transcribe(_decode_16k(audio_path), language="hi", task="transcribe", **self._decode)
         return " ".join(s.text.strip() for s in segments)
 
     def cost_usd(self, audio_seconds: float) -> float:

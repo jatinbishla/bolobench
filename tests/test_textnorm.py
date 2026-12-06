@@ -31,3 +31,26 @@ def test_script_insensitive_equivalence():
 
 def test_digits_untouched_by_canon():
     assert canon_word("350") == "350"
+
+
+def test_skeleton_pairs_english_across_scripts():
+    from bench.textnorm import script_of, skeleton
+
+    for lat, dev in [("text", "टेक्स्ट"), ("animation", "एनीमेशन"), ("click", "क्लिक"), ("window", "विंडो"), ("writer", "राइटर")]:
+        assert skeleton(lat) == skeleton(dev) and script_of(lat) == "lat" and script_of(dev) == "dev"
+    assert skeleton("text") != skeleton("click")
+
+
+def test_canon_pair_credits_script_variants_only():
+    from bench.metrics import canon_pair, mer
+
+    ref = "इस animation पर click करें"
+    rt, ht = canon_pair(ref, "इस एनीमेशन पर क्लिक करें")
+    assert rt == ht  # English words written in Devanagari are credited
+    assert mer([ref], ["इस एनीमेशन पर क्लिक करें"]) == 0.0
+    # same-script confusion is NOT credited: "klik" and "click" are both Latin and differ after canon
+    assert mer(["a click now"], ["a clack now"]) > 0.0
+    # no numbers are paired, and a wrong word stays wrong
+    assert mer(["गति slow set करें"], ["गति स्लो रीसेट करें"]) > 0.0
+    # symmetric across runners: the credit depends only on the (ref, hyp) pair
+    assert mer([ref], ["इस animation पर click करें"]) == 0.0

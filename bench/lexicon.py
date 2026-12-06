@@ -85,6 +85,7 @@ LOANWORDS_DEV: dict[str, str] = {
 
 # Variant spellings of romanised Hindi mapped to one canonical spelling (applied before the phonetic key).
 ROMAN_VARIANTS: dict[str, str] = {
+    "okay": "ok", "oke": "ok",
     "nahin": "nahi", "nhi": "nahi", "nahee": "nahi", "nai": "nahi",
     "mein": "men", "mei": "men",
     "mai": "main", "mey": "men",

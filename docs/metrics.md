@@ -57,3 +57,35 @@ the lexicon tags as English).
 
 Every metric is computed on clean 16 kHz audio and on telephony-degraded 8 kHz audio: G.711 mu-law, 2/5/10 percent of
 20 ms frames dropped, and white noise at SNR 20 and 10 dB (`data/degrade.py`).
+
+## Change after the first real run (R1, 2026-12-06): cross-script pairing in MER
+
+**What the spot-check found.** The MUCS references write English words inconsistently: mostly Latin (`animation`, `click`,
+`text`) but sometimes Devanagari (`स्लाइड`). Runners differ in what they emit: Gemini (prompted to use Latin for English)
+writes many English words in Latin, Chirp 2/3 and Whisper write almost all of them in Devanagari (`एनीमेशन`,
+`क्लिक`, `टेक्स्ट`). The loanword list (about 100 entries) and the coarse transliteration did not map these to the same
+token, so on 500 clean utterances the old MER charged Chirp for a script choice, not a recognition error:
+
+| MER, clean 16 kHz | old canon | with cross-script pairing |
+|---|---|---|
+| chirp_3 | 49.8 | 37.8 |
+| chirp_2 | 50.8 | 38.7 |
+| gemini-3.8-flash | 43.2 | 36.0 |
+
+The gap between Chirp and Gemini was 7 points under the old rule and about 2 under the new one, so the old rule was
+clearly unfair to the Devanagari-writing runners. WER and CER are unchanged (they stay script-sensitive on purpose).
+
+**The fix** (`bench/metrics.py: canon_pair`, `bench/textnorm.py: skeleton`). For each (reference, hypothesis) pair, a
+hypothesis word with no canonical match in the reference is replaced by a reference word when (1) the two words are in
+different scripts (Devanagari vs Latin), and (2) they share a consonant skeleton of at least two letters. The skeleton
+transliterates Devanagari, folds English spelling toward the same coarse sounds (tion to shn, ck to k, c to k or s, qu to
+kw, x to ks, w to v, aspirates collapsed, initial wr to r) and drops vowels. Same-script confusions get no credit, numbers
+are never paired, and the rule depends only on the pair, so it applies to every runner identically. `okay` is now a
+variant of `ok`. All stored hypotheses were re-scored with the new rule; nothing was re-run.
+
+**Limits.** Single-consonant skeletons are excluded (`view` vs `व्यू`, `to` vs `टू`, `new` vs `न्यू` stay errors), a
+skeleton can pair two different words that share consonants, plural or case suffixes written differently (`slides` vs
+`स्लाइड`) still count as errors, and reference words in Devanagari that the loanword list does not know are tagged Hindi
+by the language tagger. MER is therefore still a conservative estimate for runners that transliterate English into
+Devanagari. Version numbers differ in the reference convention (`334` in the reference, `3.3.4` from every runner) and are
+counted as errors for everyone.

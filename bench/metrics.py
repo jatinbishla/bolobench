@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from bench.langtag import HI, NUM, switch_window, tag_tokens
 from bench.lexicon import NUMBER_WORDS
-from bench.textnorm import canon_word, normalise_raw
+from bench.textnorm import canon_word, normalise_raw, script_of, skeleton
 
 MATCH, SUB, DEL, INS = "match", "sub", "del", "ins"
 
@@ -86,11 +86,38 @@ def _canon_tokens(text: str) -> list[str]:
     return [canon_word(w) for w in normalise_raw(text).split()]
 
 
+def canon_pair(ref: str, hyp: str) -> tuple[list[str], list[str]]:
+    """Canonical tokens for a (reference, hypothesis) pair.
+
+    On top of `canon_word`, a hypothesis word that has no canonical match in the reference is replaced by a reference
+    word when the two are written in DIFFERENT scripts (Devanagari vs Latin) and share a consonant skeleton of at least
+    two letters. This credits "टेक्स्ट" for "text" without crediting a same-script misrecognition, and applies the
+    same way to every runner. See docs/metrics.md.
+    """
+    rraw, hraw = normalise_raw(ref).split(), normalise_raw(hyp).split()
+    rt, ht = [canon_word(w) for w in rraw], [canon_word(w) for w in hraw]
+    avail: dict[str, list[int]] = {}
+    for i, w in enumerate(rraw):
+        sk = skeleton(w)
+        if len(sk) >= 2 and script_of(w) != "num":
+            avail.setdefault(sk, []).append(i)
+    present = set(rt)
+    for j, w in enumerate(hraw):
+        if ht[j] in present or script_of(w) == "num":
+            continue
+        sk = skeleton(w)
+        for i in avail.get(sk, []):
+            if script_of(rraw[i]) != script_of(w):
+                ht[j] = rt[i]
+                break
+    return rt, ht
+
+
 def mer(refs: list[str], hyps: list[str]) -> float:
     """Mixed error rate: WER after script-insensitive canonicalisation of every word."""
     errs = tot = 0
     for r, h in zip(refs, hyps, strict=True):
-        rt, ht = _canon_tokens(r), _canon_tokens(h)
+        rt, ht = canon_pair(r, h)
         errs += edit_distance(rt, ht)
         tot += len(rt)
     return _rate(errs, tot)
@@ -106,7 +133,8 @@ def switch_point_error(refs: list[str], hyps: list[str], radius: int = 2) -> dic
         n_switch += sum(1 for i in range(1, len(tags)) if tags[i] != tags[i - 1] and NUM not in (tags[i], tags[i - 1]))
         if not window:
             continue
-        ops = align([canon_word(w) for w in raw], _canon_tokens(h))
+        rt, ht = canon_pair(r, h)
+        ops = align(rt, ht)
         errs += sum(1 for o in ops if o.kind != MATCH and o.ref_idx in window)
         tot += len(window)
     return {"rate": _rate(errs, tot) if tot else 0.0, "errors": errs, "ref_words": tot, "n_switches": n_switch}
@@ -118,7 +146,8 @@ def per_language_error(refs: list[str], hyps: list[str]) -> dict[str, dict[str, 
     for r, h in zip(refs, hyps, strict=True):
         raw = normalise_raw(r).split()
         tags = tag_tokens(raw)
-        ops = align([canon_word(w) for w in raw], _canon_tokens(h))
+        rt, ht = canon_pair(r, h)
+        ops = align(rt, ht)
         for o in ops:
             if o.kind == INS:
                 tag = tags[o.ref_idx] if tags else HI
@@ -158,7 +187,7 @@ def entity_error(
     for idx, (r, h) in enumerate(zip(refs, hyps, strict=True)):
         ref_items = Counter(f"#{x}" for x in extract_numbers(r))
         hyp_items = Counter(f"#{x}" for x in extract_numbers(h))
-        hyp_words = Counter(_canon_tokens(h))
+        hyp_words = Counter(canon_pair(r, h)[1])
         for name in (entities[idx] if entities else []):
             key = " ".join(canon_word(w) for w in normalise_raw(name).split())
             if key:
