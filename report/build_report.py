@@ -344,10 +344,15 @@ def r3_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     if ref and q8:
         d = {c: 100 * (by[(q8[0], c)]["mer"] - by[(ref[0], c)]["mer"]) for c in conds if (q8[0], c) in by and (ref[0], c) in by}
         diffs = ", ".join(f"{c} {v:+.1f}" for c, v in d.items())
+        mixed = next((p for p in pts if p[0].startswith("int8_float16")), None)
+        mixed_txt = (f" The int8_float16 variant (the serving default) gives clean MER {_pct(mixed[1]['mer'])}% and p50 "
+                     f"{mixed[1]['latency_ms_p50']:.0f} ms." if mixed else "")
         findings.append(
-            f"R3 (Cloud Run L4, 500 test utterances): int8 vs float16 MER difference in points: {diffs}; clean p50 latency "
-            f"{q8[1]['latency_ms_p50']:.0f} vs {ref[1]['latency_ms_p50']:.0f} ms, GPU memory {q8[1]['gpu_mem_mb_after'] or 0:.0f} vs "
-            f"{ref[1]['gpu_mem_mb_after'] or 0:.0f} MB, model {q8[1]['model_dir_mb']:.0f} vs {ref[1]['model_dir_mb']:.0f} MB.")
+            f"R3 (CTranslate2 on a Cloud Run L4 in asia-southeast1, 500 MUCS test utterances, concurrency 1): int8 vs float16 MER "
+            f"difference in points: {diffs}; clean p50 latency {q8[1]['latency_ms_p50']:.0f} vs {ref[1]['latency_ms_p50']:.0f} ms "
+            f"(int8 is not faster at this size), GPU memory {q8[1]['gpu_mem_mb_after'] or 0:.0f} vs "
+            f"{ref[1]['gpu_mem_mb_after'] or 0:.0f} MB, model {q8[1]['model_dir_mb']:.0f} vs {ref[1]['model_dir_mb']:.0f} MB.{mixed_txt} "
+            "Caveat: one run per variant, single GPU, so sub-point MER differences are within noise; latency is per request, not under load.")
     fig, ax = plt.subplots(figsize=(6, 4))
     for lb, cl in pts:
         ax.scatter(cl["latency_ms_p95"], 100 * cl["mer"], s=40 + (cl["gpu_mem_mb_after"] or 0) / 10)
@@ -375,8 +380,19 @@ def p1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                      f"{s['max_audio_x_realtime_within_budget'] if s['max_audio_x_realtime_within_budget'] is None else round(s['max_audio_x_realtime_within_budget'], 1)} | "
                      f"{'n/a' if cost is None else f'{cost:.3f}'} | {r.get('prices_verified')} |")
         if cost is not None:
-            findings.append(f"P1: {r['platform']} costs ${cost:.3f} per audio hour at concurrency {s['best_concurrency_within_budget']} "
-                            f"(prices verified: {r.get('prices_verified')}).")
+            pts = {p["concurrency"]: p for p in r["points"]}
+            best = pts.get(s["best_concurrency_within_budget"], {})
+            hi = max(r["points"], key=lambda p: p["concurrency"])
+            findings.append(
+                f"P1 ({r['platform']}: Cloud Run GPU, one L4, 8 vCPU / 32 GiB, asia-southeast1, int8_float16 model as per the serving default, MUCS tel_mulaw clips): "
+                f"${cost:.3f} per audio hour at concurrency {s['best_concurrency_within_budget']} "
+                f"({s['max_audio_x_realtime_within_budget'] or 0:.1f}x real time, p95 {best.get('p95_ms', float('nan')):.0f} ms, "
+                f"instance price ${r.get('price_usd_per_hour')}/h, prices verified: {r.get('prices_verified')}). "
+                f"Throughput saturates near {max(p['audio_x_realtime'] for p in r['points']):.0f}x real time; p95 passes 3 s by concurrency 10 "
+                f"and {hi.get('errors', 0)} of {hi.get('requests', 'n/a')} requests failed at concurrency {hi['concurrency']}. "
+                "Caveats: cost is price divided by throughput for a fully busy single instance (no idle time, cold start or egress); "
+                "20 to 400 requests per level, one run; GKE L4 was not measured, so there is no GKE comparison; "
+                "one region only (asia-southeast1), client in the same region, so no cross-region network time is included.")
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     for r in lts:
         pts = sorted(r["points"], key=lambda p: p["concurrency"])
@@ -430,8 +446,18 @@ def p2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                   for i, r in enumerate(rows)]
         lines.append("")
         fig_rows.append((scen, rows))
-        findings.append(f"P2 ({scen}, Cloud Run revisions): outcome `{c['outcome']}` after {len(rows)} observation windows"
-                        + (f"; worst canary error ratio {max(r['ratio'] for r in rows):.2f}." if rows else "."))
+        worst = max((r["ratio"] for r in rows), default=0.0)
+        why = next((r["reason"] for r in rows if r["action"] == "rollback"), "")
+        findings.append(f"P2 ({scen}; Cloud Run revisions, 10/50/100% traffic steps): outcome `{c['outcome']}` after {len(rows)} "
+                        f"observation windows, worst canary error ratio {worst:.2f}" + (f", rollback reason: {why}." if why else "."))
+    cav = ("P2 caveats: the faulty canary is the same checkpoint with 30% of requests made to fail (fault injection), not a worse "
+           "model, so it shows the rollback mechanics rather than quality-regression detection.")
+    healthy_rb = next((c for c in cs if "healthy" in c.get("scenario", "") and c["outcome"] == "rolled_back"), None)
+    if healthy_rb:
+        why = next((r["reason"] for r in _drill_rows(healthy_rb) if r["action"] == "rollback"), "")
+        cav += (f" The healthy control also rolled back ({why}) under saturating client load, so the p95 SLO is tight for one L4 at "
+                "that concurrency; a lower-concurrency control was run but its result file was lost with the job.")
+    findings.append(cav)
     fig, ax = plt.subplots(figsize=(7, 3.5))
     for scen, rows in fig_rows:
         ax.step(range(len(rows)), [r["weight"] for r in rows], where="post", label=f"{scen}: canary weight %")

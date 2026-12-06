@@ -96,9 +96,9 @@ Applying it is step 2 of [PLAN.md](PLAN.md) and needs a project, billing and you
 |---|---|---|---|
 | R1 | Chirp, Gemini audio, Whisper sizes on Hinglish; where do they fail? | `bench/`, `make bench` | pending first run |
 | R2 | Does LoRA on Whisper-small close the gap; how much data is enough? | `train/`, Colab notebook | pending first run |
-| R3 | What does int8 cost in accuracy vs latency and memory? | `train/export_int8.py` | pending first run |
-| P1 | Throughput, p95, cost per audio hour: GKE L4 vs Cloud Run GPU | `loadtest/` | pending first run |
-| P2 | Canary catches a bad model and rolls back | `serve/canary.py` | logic tested offline; live run pending |
+| R3 | What does int8 cost in accuracy vs latency and memory? | `train/export_int8.py` | done (Cloud Run L4) |
+| P1 | Throughput, p95, cost per audio hour: GKE L4 vs Cloud Run GPU | `loadtest/` | Cloud Run L4 done; GKE not run |
+| P2 | Canary catches a bad model and rolls back | `serve/canary.py` | done (fault injection + healthy control) |
 
 Metric definitions (WER, CER, MER, switch-point error, entity/number error, script normalisation) are in
 [docs/metrics.md](docs/metrics.md). Doc references and the findings that changed the plan are in
@@ -106,7 +106,7 @@ Metric definitions (WER, CER, MER, switch-point error, entity/number error, scri
 
 ## Findings
 
-Filled in by `make report` from committed result files. R1 ran on a seeded 500-utterance subset of the MUCS 2021 Hindi-English test set (49 min, `data/manifests/mucs_r1_ids.json`). Whisper-large-v3-turbo ran on clean and G.711 only (CPU time); local Whisper uses greedy decoding with repetition loops collapsed (see `docs/metrics.md`). Other experiments are still pending:
+Filled in by `make report` from committed result files. R1 ran on a seeded 500-utterance subset of the MUCS 2021 Hindi-English test set (49 min, `data/manifests/mucs_r1_ids.json`). Whisper-large-v3-turbo ran on clean and G.711 only (CPU time); local Whisper uses greedy decoding with repetition loops collapsed (see `docs/metrics.md`). R3, P1 and P2 ran on Cloud Run GPU (one L4, asia-southeast1); costs are in `docs/SPEND_LOG.md`. Any experiment without a result file says pending:
 
 <!-- FINDINGS:START -->
 - R1: lowest clean16k MER on `test` is gemini at 35.6% (switch-point error 28.1%).
@@ -116,9 +116,11 @@ Filled in by `make report` from committed result files. R1 ran on a seeded 500-u
 - R2 on the R1 test subset (clean16k, 500 utterances, same metric as R1): Whisper-small MER 81.1% zero-shot -> 33.9% with h10 LoRA; cloud models: chirp_2 38.7%, chirp_3 37.8%, gemini 35.6%.
 - R2 whisper-small-lora-h10 under telephony degradation, MER: tel_mulaw 36.0% (zero-shot 81.5%); tel_loss5 38.9% (zero-shot 84.0%); tel_snr10 53.0% (zero-shot 92.1%).
 - R2 whisper-small-lora-h10 on the R1 test utterances whose text is NOT in the training set (n=433): MER 34.5% vs 33.9% on all 500.
-- R3 (int8 accuracy vs latency): pending first run
-- P1 (serving load test): pending first run
-- P2 (canary rollback): pending first run
+- R3 (CTranslate2 on a Cloud Run L4 in asia-southeast1, 500 MUCS test utterances, concurrency 1): int8 vs float16 MER difference in points: clean16k +1.3, tel_mulaw +2.4, tel_loss5 +0.0, tel_snr10 +0.4; clean p50 latency 282 vs 256 ms (int8 is not faster at this size), GPU memory 564 vs 852 MB, model 250 vs 489 MB. The int8_float16 variant (the serving default) gives clean MER 35.2% and p50 276 ms. Caveat: one run per variant, single GPU, so sub-point MER differences are within noise; latency is per request, not under load.
+- P1 (cloud_run_l4: Cloud Run GPU, one L4, 8 vCPU / 32 GiB, asia-southeast1, int8_float16 model as per the serving default, MUCS tel_mulaw clips): $0.091 per audio hour at concurrency 2 (18.6x real time, p95 1050 ms, instance price $1.705/h, prices verified: True). Throughput saturates near 19x real time; p95 passes 3 s by concurrency 10 and 249 of 400 requests failed at concurrency 100. Caveats: cost is price divided by throughput for a fully busy single instance (no idle time, cold start or egress); 20 to 400 requests per level, one run; GKE L4 was not measured, so there is no GKE comparison; one region only (asia-southeast1), client in the same region, so no cross-region network time is included.
+- P2 (fault-injected canary (30% HTTP 500), 16 client workers; Cloud Run revisions, 10/50/100% traffic steps): outcome `rolled_back` after 2 observation windows, worst canary error ratio 0.29, rollback reason: fast burn 47.8x >= 14.4x.
+- P2 (healthy canary, 16 client workers (saturating load); Cloud Run revisions, 10/50/100% traffic steps): outcome `rolled_back` after 5 observation windows, worst canary error ratio 0.00, rollback reason: p95 4467 ms > SLO 3000 ms.
+- P2 caveats: the faulty canary is the same checkpoint with 30% of requests made to fail (fault injection), not a worse model, so it shows the rollback mechanics rather than quality-regression detection. The healthy control also rolled back (p95 4467 ms > SLO 3000 ms) under saturating client load, so the p95 SLO is tight for one L4 at that concurrency; a lower-concurrency control was run but its result file was lost with the job.
 <!-- FINDINGS:END -->
 
 ## Layout
