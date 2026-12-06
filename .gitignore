@@ -40,3 +40,5 @@ crash.log
 report/charts/
 results/_offline/
 build/
+data/r1_cache/
+logs/
