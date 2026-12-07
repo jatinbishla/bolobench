@@ -221,7 +221,9 @@ The canary in the fault-injection scenario is **not a worse model**: it is the s
 | 3 | 10 | 55 | 0.000 | 697 | promote | 3 healthy windows |
 | 4 | 50 | 550 | 0.000 | 4467 | rollback | p95 4467 ms > SLO 3000 ms |
 
-![P2](report/charts/p2_canary_timeline.png)
+![P2, 4 client workers](report/charts/p2_canary_timeline.png)
+
+![P2, 16 client workers](report/charts/p2_canary_timeline_16w.png)
 
 ## R4. Does diverse speech plus telephony and noise augmentation close the held-out gap?
 
@@ -238,7 +240,7 @@ R4 and h10 are HF Transformers fp16 (Colab T4); Gemini and Chirp are the R1 runs
 | tel_loss5 | 34.7 | 38.9 | 39.7 | 38.0 | 37.7 | 34.8 (433) |
 | tel_snr10 | 44.5 | 53.0 | 42.2 | 40.4 | 37.8 | 45.1 (433) |
 
-![R4 MUCS test](report/charts/r4_mucs_test_mer.png)
+![MUCS test MER by condition](report/charts/headline_mer.png)
 
 ### Dev MER per source (speaker-disjoint dev sets, HF fp16)
 
@@ -262,7 +264,7 @@ R4 and h10 are both CTranslate2 int8 on CPU (like-for-like); the other columns a
 | tel_loss5 | 22.4 | 32.0 | 54.9 | 10.4 | 13.6 | 13.8 |
 | tel_snr10 | 51.3 | 65.6 | 78.5 | 12.0 | 17.2 | 16.5 |
 
-![R4 held-out](report/charts/r4_heldout_mer.png)
+![Held-out MER by condition](report/charts/r4_heldout_mer.png)
 
 ### Leakage checks
 

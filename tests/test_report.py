@@ -199,7 +199,7 @@ def test_r4_section_tables_leakage_verdict_and_isolation_from_r1(tmp_path):
     assert "0 of 175 held-out texts match" in sec and "9.2% exact, 13.4%" in sec
     assert "**Verdict: success." in sec
     assert "int8 on CPU (like-for-like)" in sec and "HF Transformers fp16" in sec
-    assert (tmp_path / "c" / "r4_heldout_mer.png").exists() and (tmp_path / "c" / "r4_mucs_test_mer.png").exists()
+    assert (tmp_path / "c" / "r4_heldout_mer.png").exists() and (tmp_path / "c" / "headline_mer.png").exists()
     assert "R4 verdict against docs/R4_PLAN.md: success" in text
 
 

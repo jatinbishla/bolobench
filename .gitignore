@@ -36,8 +36,7 @@ adapters/
 *.tfvars
 !*.tfvars.example
 crash.log
-# generated chart scratch
-report/charts/
+# report/charts/ is committed: the README renders these PNGs (make report regenerates them)
 results/_offline/
 build/
 data/r1_cache/

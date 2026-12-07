@@ -16,6 +16,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402
 
 from bench.results import load_results  # noqa: E402
 
@@ -64,11 +65,52 @@ def _sorted_conditions(conds) -> list[str]:
     return sorted(set(conds), key=lambda c: CONDITION_ORDER.index(c) if c in CONDITION_ORDER else 99)
 
 
+plt.rcParams.update({
+    "font.size": 12, "axes.titlesize": 13, "axes.titleweight": "bold", "axes.labelsize": 12, "xtick.labelsize": 11,
+    "ytick.labelsize": 11, "legend.fontsize": 10.5, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "axes.axisbelow": True, "grid.alpha": 0.25, "figure.facecolor": "white", "savefig.facecolor": "white",
+})
+
+# One hue family per kind of system, the same in every chart: fine-tuned LoRA models are blues, zero-shot Whisper is grey,
+# Google cloud models (Gemini, Chirp) are oranges and reds.
+BLUE_DARK, BLUE_MID, BLUE_LIGHT = "#1b4f9c", "#5b8fd4", "#a9c4ea"
+GREY, GREY_DARK = "#8c8c8c", "#555555"
+GEMINI, CHIRP2, CHIRP3 = "#a63603", "#e6550d", "#fdae6b"
+SLO_RED = "#b2182b"
+CONDITION_LABELS = {"clean16k": "clean 16 kHz", "tel_mulaw": "tel_mulaw\nG.711", "tel_loss2": "tel_loss2\nG.711 + 2% loss",
+                    "tel_loss5": "tel_loss5\nG.711 + 5% loss", "tel_loss10": "tel_loss10\nG.711 + 10% loss",
+                    "tel_snr20": "tel_snr20\nG.711 + 20 dB noise", "tel_snr10": "tel_snr10\nG.711 + 10 dB noise"}
+LOWER_BETTER = "MER (%), lower is better"
+
+
+def _color(label: str) -> str:
+    name = label.lower()
+    if "gemini" in name:
+        return GEMINI
+    if "chirp_2" in name or "chirp 2" in name:
+        return CHIRP2
+    if "chirp_3" in name or "chirp 3" in name:
+        return CHIRP3
+    if "r4" in name:
+        return BLUE_DARK
+    if "zero" in name or name.startswith("whisper-small-hf"):
+        return GREY
+    if "h10" in name:
+        return BLUE_MID
+    if "lora" in name:
+        return BLUE_LIGHT
+    return GREY_DARK if "large" in name else GREY
+
+
+def _cl(c: str) -> str:
+    return CONDITION_LABELS.get(c, c)
+
+
 def _save(fig, charts_dir: Path, name: str) -> str:
     charts_dir.mkdir(parents=True, exist_ok=True)
     path = charts_dir / name
     fig.tight_layout()
-    fig.savefig(path, dpi=130)
+    fig.savefig(path, dpi=130, bbox_inches="tight")
     plt.close(fig)
     return path.name
 
@@ -106,15 +148,9 @@ def r1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                          f"{_pct(m['switch_point_error'])} | {_pct(m['entity_error']['rate'])} | {r['latency_ms']['p95']:.0f} |")
     lines.append("")
     # chart 1: MER by condition
-    fig, ax = plt.subplots(figsize=(8, 4))
-    w = 0.8 / max(1, len(runners))
-    for i, rn in enumerate(runners):
-        ys = [100 * idx[(rn, c)]["metrics"]["mer"] if (rn, c) in idx else 0 for c in conds]
-        ax.bar([j + i * w for j in range(len(conds))], ys, w, label=rn)
-    ax.set_xticks([j + 0.4 - w / 2 for j in range(len(conds))], conds, rotation=30, ha="right")
-    ax.set_ylabel("MER (%)")
-    ax.set_title(f"R1: MER by condition ({split_used})")
-    ax.legend(fontsize=8)
+    fig, ax = plt.subplots(figsize=(11, 5))
+    _grouped_bars(ax, conds, [(rn, {c: idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in idx}) for rn in runners],
+                  f"R1: MER by condition, MUCS {split_used} subset")
     lines += [f"![MER by condition]({rel}/{_save(fig, charts_dir, 'r1_mer_by_condition.png')})", ""]
     # chart 2: switch-point vs overall (clean condition if present)
     base_c = conds[0]
@@ -122,12 +158,12 @@ def r1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     xs = list(range(len(runners)))
     ov = [100 * idx[(rn, base_c)]["metrics"]["mer"] if (rn, base_c) in idx else 0 for rn in runners]
     sp = [100 * idx[(rn, base_c)]["metrics"]["switch_point_error"] if (rn, base_c) in idx else 0 for rn in runners]
-    ax.bar([x - 0.2 for x in xs], ov, 0.4, label="overall MER")
-    ax.bar([x + 0.2 for x in xs], sp, 0.4, label="switch-point error")
+    ax.bar([x - 0.2 for x in xs], ov, 0.4, label="overall MER", color=GREY)
+    ax.bar([x + 0.2 for x in xs], sp, 0.4, label="switch-point error", color=GEMINI)
     ax.set_xticks(xs, runners, rotation=20, ha="right")
-    ax.set_ylabel("error (%)")
-    ax.set_title(f"R1: errors near language switches ({base_c})")
-    ax.legend()
+    ax.set_ylabel("error (%), lower is better")
+    ax.set_title(f"R1: errors near language switches ({base_c})", loc="left")
+    ax.legend(frameon=False)
     lines += [f"![Switch-point error]({rel}/{_save(fig, charts_dir, 'r1_switch_point.png')})", ""]
     # error taxonomy from per-language rates
     lines += ["### Error taxonomy (by reference word language, canonical tokens)", "",
@@ -170,14 +206,9 @@ def ho_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                              f"{_pct(m['switch_point_error'])} | {_pct(m['entity_error']['rate'])} |")
     notes = sorted({r["note"] for r in rows if r.get("note")})
     lines += ["", *[f"Note: {t}." for t in notes], *([""] if notes else [])]
-    fig, ax = plt.subplots(figsize=(8, 4))
-    w = 0.8 / max(1, len(runners))
-    for i, rn in enumerate(runners):
-        ax.bar([j + i * w for j in range(len(conds))], [100 * idx[(rn, c)]["metrics"]["mer"] if (rn, c) in idx else 0 for c in conds], w, label=rn)
-    ax.set_xticks([j + 0.4 - w / 2 for j in range(len(conds))], conds, rotation=30, ha="right")
-    ax.set_ylabel("MER (%)")
-    ax.set_title("HO: MER by condition (author-recorded held-out set)")
-    ax.legend(fontsize=8)
+    fig, ax = plt.subplots(figsize=(11, 5))
+    _grouped_bars(ax, conds, [(rn, {c: idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in idx}) for rn in runners],
+                  "HO: MER by condition, author-recorded held-out set")
     lines += [f"![HO MER by condition]({rel}/{_save(fig, charts_dir, 'ho_mer_by_condition.png')})", ""]
     parts = []
     for c in ("clean16k", "tel_mulaw"):
@@ -204,16 +235,24 @@ def r2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     if base:
         lines.append(f"| 0 (zero-shot) | {_pct(base['wer'])} | {_pct(base['mer'])} | {_pct(base.get('switch_point_error'))} |")
     lines += [f"| {p['hours']:.1f} | {_pct(p['wer'])} | {_pct(p['mer'])} | {_pct(p.get('switch_point_error'))} |" for p in pts]
-    fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot([p["hours"] for p in pts], [100 * p["wer"] for p in pts], "o-", label="WER")
-    ax.plot([p["hours"] for p in pts], [100 * p["mer"] for p in pts], "s-", label="MER")
+    fig, ax = plt.subplots(figsize=(9, 5))
+    hrs = [p["hours"] for p in pts]
+    ax.plot(hrs, [100 * p["wer"] for p in pts], "o--", color=BLUE_LIGHT, lw=2, ms=7, label="WER (LoRA)")
+    ax.plot(hrs, [100 * p["mer"] for p in pts], "s-", color=BLUE_DARK, lw=2.5, ms=8, label="MER (LoRA)")
+    for p in pts:
+        ax.annotate(f"{100 * p['mer']:.1f}", (p["hours"], 100 * p["mer"]), textcoords="offset points", xytext=(0, -17),
+                    ha="center", color=BLUE_DARK, fontsize=10)
     if base:
-        ax.axhline(100 * base["mer"], color="grey", ls=":", label="zero-shot MER")
+        ax.axhline(100 * base["mer"], color=GREY_DARK, ls=":", lw=2)
+        ax.text(hrs[-1], 100 * base["mer"] + 1.2, f"zero-shot Whisper-small, MER {100 * base['mer']:.1f}%", ha="right", color=GREY_DARK)
     ax.set_xscale("log")
-    ax.set_xlabel("training hours")
-    ax.set_ylabel("error (%)")
-    ax.set_title("R2: error vs training data")
-    ax.legend()
+    ax.set_xticks(hrs, [f"{h:.1f}" for h in hrs])
+    ax.minorticks_off()
+    ax.set_ylim(0, 80)
+    ax.set_xlabel("training data (hours of MUCS train, log scale)")
+    ax.set_ylabel("error (%), lower is better")
+    ax.set_title("R2: dev-set error vs training data (Whisper-small + LoRA)", loc="left")
+    ax.legend(frameon=False, loc="center right")
     lines += ["", f"![R2 curve]({rel}/{_save(fig, charts_dir, 'r2_wer_vs_hours.png')})", ""]
     last = pts[-1]
     if base:
@@ -272,17 +311,10 @@ def r2_test_part(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[
                              f"{_mer_n(r.get('unseen_text'))} | {_mer_n(r.get('seen_text'))} |")
         lines.append("")
         cloud = sorted({rn for rn, _ in r1_idx if "gemini" in rn or "chirp" in rn})
-        fig, ax = plt.subplots(figsize=(9, 4))
-        bars = [*runners, *cloud]
-        w = 0.8 / max(1, len(bars))
-        for i, rn in enumerate(bars):
-            src = idx if rn in runners else r1_idx
-            ax.bar([j + i * w for j in range(len(conds))], [100 * src[(rn, c)]["metrics"]["mer"] if (rn, c) in src else 0 for c in conds], w,
-                   label=rn)
-        ax.set_xticks([j + 0.4 - w / 2 for j in range(len(conds))], conds, rotation=20, ha="right")
-        ax.set_ylabel("MER (%)")
-        ax.set_title("R2 models vs R1 cloud models, R1 test subset")
-        ax.legend(fontsize=7)
+        fig, ax = plt.subplots(figsize=(11, 5))
+        series = [(rn, {c: idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in idx}) for rn in runners]
+        series += [(rn, {c: r1_idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in r1_idx}) for rn in cloud]
+        _grouped_bars(ax, conds, series, "R2 models vs R1 cloud models, MUCS test subset")
         lines += [f"![R2 on R1 test]({rel}/{_save(fig, charts_dir, 'r2_on_r1_test.png')})", ""]
         lora = sorted((rn for rn in runners if "lora" in rn), key=lambda n: float(n.rsplit("-h", 1)[1]))
         if lora and (lora[-1], "clean16k") in idx:
@@ -321,14 +353,43 @@ R4_T, H10_T = "whisper-small-lora-r4", "whisper-small-lora-h10"
 R4_DEV_SOURCES = ["mucs", "indicvoices", "kathbath", "fleurs"]
 
 
-def _grouped_bars(ax, groups: list[str], series: list[tuple[str, dict]], title: str) -> None:
-    w = 0.8 / max(1, len(series))
+def _grouped_bars(ax, groups: list[str], series: list[tuple[str, dict]], title: str, legend: bool = True) -> None:
+    w = 0.84 / max(1, len(series))
     for i, (label, vals) in enumerate(series):
-        ax.bar([j + i * w for j in range(len(groups))], [100 * vals[g] if vals.get(g) is not None else 0 for g in groups], w, label=label)
-    ax.set_xticks([j + 0.4 - w / 2 for j in range(len(groups))], groups, rotation=20, ha="right")
-    ax.set_ylabel("MER (%)")
-    ax.set_title(title)
-    ax.legend(fontsize=7)
+        xs = [j + (i - (len(series) - 1) / 2) * w for j in range(len(groups))]
+        ys = [100 * vals[g] if vals.get(g) is not None else 0 for g in groups]
+        ax.bar(xs, ys, w * 0.92, label=label, color=_color(label))
+        for x, y, g in zip(xs, ys, groups):
+            if vals.get(g) is not None:
+                ax.text(x, y + 0.6, f"{y:.1f}", ha="center", va="bottom", fontsize=7.5 if len(series) > 5 else 8.5)
+    ax.set_xticks(range(len(groups)), [_cl(g) for g in groups])
+    ax.set_ylabel(LOWER_BETTER)
+    ax.set_title(title, loc="left")
+    ax.grid(axis="x", visible=False)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.18)
+    if legend:
+        ax.legend(ncol=min(len(series), 3), frameon=False, loc="upper left")
+
+
+PRETTY = {"gemini": "Gemini", "chirp_2": "Chirp 2", "chirp_3": "Chirp 3"}
+
+
+def _at_a_glance(headline: dict, n_ho: int, charts_dir: Path) -> None:
+    """Compact figure: clean 16 kHz MER on both test sets, every system, data taken from the series built for the full charts."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharex=False)
+    for ax, key, title in zip(axes, ("mucs", "ho"), ("MUCS test (500 utterances)", f"Held-out ({n_ho} read prompts, 1 speaker)")):
+        conds, series = headline[key]
+        rows = [(lb, vals["clean16k"]) for lb, vals in series if vals.get("clean16k") is not None]
+        ys = range(len(rows))[::-1]
+        ax.barh(list(ys), [100 * v for _, v in rows], color=[_color(lb) for lb, _ in rows], height=0.7)
+        for y, (_, v) in zip(ys, rows):
+            ax.text(100 * v + 0.6, y, f"{100 * v:.1f}", va="center", fontsize=11)
+        ax.set_yticks(list(ys), [lb for lb, _ in rows])
+        ax.set_xlim(0, max(100 * v for _, v in rows) * 1.15)
+        ax.set_xlabel("MER (%) on clean 16 kHz audio, lower is better")
+        ax.set_title(title, loc="left", fontsize=12)
+        ax.grid(axis="y", visible=False)
+    _save(fig, charts_dir, "at_a_glance.png")
 
 
 def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[str], list[str]]:
@@ -358,13 +419,14 @@ def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
             lines.append(f"| {c} | {_mer(r4t.get((R4_T, c)))} | {_mer(h10t.get((H10_T, c)))} | "
                          + " | ".join(_mer(cloud.get((rn, c))) for rn in cloud_names) + f" | {_mer_n(r4t[(R4_T, c)].get('unseen_text'))} |")
         lines.append("")
-        fig, ax = plt.subplots(figsize=(9, 4))
+        fig, ax = plt.subplots(figsize=(9, 5.2))
         series = [("R4 (fp16)", {c: r4t[(R4_T, c)]["metrics"]["mer"] for c in conds}),
                   ("h10 (fp16)", {c: h10t[(H10_T, c)]["metrics"]["mer"] for c in conds if (H10_T, c) in h10t})]
-        series += [(rn, {c: cloud[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in cloud}) for rn in cloud_names]
-        _grouped_bars(ax, conds, series, "R4: MER by condition, MUCS R1 test subset")
+        series += [(PRETTY.get(rn, rn), {c: cloud[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in cloud}) for rn in cloud_names]
+        series = [series[0], series[1], *sorted(series[2:], key=lambda x: ["Gemini", "Chirp 2", "Chirp 3"].index(x[0]) if x[0] in PRETTY.values() else 9)]
+        _grouped_bars(ax, conds, series, "MUCS test subset (500 utterances): MER by condition")
         headline = {"mucs": (conds, series)}
-        lines += [f"![R4 MUCS test]({rel}/{_save(fig, charts_dir, 'r4_mucs_test_mer.png')})", ""]
+        lines += [f"![MUCS test MER by condition]({rel}/{_save(fig, charts_dir, 'headline_mer.png')})", ""]
         if (R4_T, "clean16k") in r4t:
             top = r4t[(R4_T, "clean16k")]
             findings.append(f"R4 on the MUCS R1 test subset (clean16k, fp16): MER {_mer(top)}% vs h10 {_mer(h10t.get((H10_T, 'clean16k')))}%"
@@ -399,18 +461,15 @@ def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
             lines.append(f"| {c} | {_mer(idx[(R4_HO, c)])} | {_mer(idx.get((H10_HO, c)))} | "
                          + " | ".join(_mer(idx.get((rn, c))) for rn, _ in others) + " |")
         lines.append("")
-        fig, ax = plt.subplots(figsize=(9, 4))
+        fig, ax = plt.subplots(figsize=(9, 5.2))
         series = [("R4 (int8)", {c: idx[(R4_HO, c)]["metrics"]["mer"] for c in conds}),
                   ("h10 (int8)", {c: idx[(H10_HO, c)]["metrics"]["mer"] for c in conds if (H10_HO, c) in idx})]
         series += [(lb, {c: idx[(rn, c)]["metrics"]["mer"] for c in conds if (rn, c) in idx}) for rn, lb in others]
-        _grouped_bars(ax, conds, series, "R4: MER by condition, author-recorded held-out set")
+        _grouped_bars(ax, conds, series, f"Held-out set ({n} read prompts, one speaker): MER by condition")
         headline["ho"] = (conds, series)
-        lines += [f"![R4 held-out]({rel}/{_save(fig, charts_dir, 'r4_heldout_mer.png')})", ""]
-        if "mucs" in headline:  # README headline chart: both test sets side by side, same series as the tables above
-            fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
-            for ax, key, title in zip(axes, ("mucs", "ho"), ("MUCS R1 test subset (500 utterances)", "Held-out, one speaker (175 utterances)")):
-                _grouped_bars(ax, *headline[key], title)
-            _save(fig, charts_dir, "headline_mer.png")
+        lines += [f"![Held-out MER by condition]({rel}/{_save(fig, charts_dir, 'r4_heldout_mer.png')})", ""]
+        if "mucs" in headline:  # at-a-glance figure: clean16k only, both test sets, same series as the tables
+            _at_a_glance(headline, n, charts_dir)
         parts = [f"{c} {_mer(idx[(R4_HO, c)])}% (h10 {_mer(idx.get((H10_HO, c)))}%)" for c in conds]
         gem = _mer(idx.get(("gemini", "clean16k")))
         findings.append(f"R4 on the {n}-utterance held-out set, MER (h10 in brackets, both CT2 int8): " + ", ".join(parts)
@@ -494,13 +553,22 @@ def r3_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
             f"(int8 is not faster at this size), GPU memory {q8[1]['gpu_mem_mb_after'] or 0:.0f} vs "
             f"{ref[1]['gpu_mem_mb_after'] or 0:.0f} MB, model {q8[1]['model_dir_mb']:.0f} vs {ref[1]['model_dir_mb']:.0f} MB.{mixed_txt} "
             "Caveat: one run per variant, single GPU, so sub-point MER differences are within noise; latency is per request, not under load.")
-    fig, ax = plt.subplots(figsize=(6, 4))
-    for lb, cl in pts:
-        ax.scatter(cl["latency_ms_p95"], 100 * cl["mer"], s=40 + (cl["gpu_mem_mb_after"] or 0) / 10)
-        ax.annotate(lb, (cl["latency_ms_p95"], 100 * cl["mer"]), textcoords="offset points", xytext=(5, 5))
-    ax.set_xlabel("p95 latency, clean (ms)")
-    ax.set_ylabel("MER, clean (%)")
-    ax.set_title("R3: accuracy vs latency (bubble = GPU memory)")
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    shades = [BLUE_DARK, BLUE_MID, BLUE_LIGHT]
+    names = [lb.replace("_cuda", "") for lb, _ in pts]
+    panels = [("MER on clean 16 kHz (%)", [100 * cl["mer"] for _, cl in pts], "{:.1f}"),
+              ("p50 latency per request, clean (ms)", [cl["latency_ms_p50"] for _, cl in pts], "{:.0f}"),
+              ("GPU memory after load (MB)", [cl["gpu_mem_mb_after"] or 0 for _, cl in pts], "{:.0f}"),
+              ("Model size on disk (MB)", [cl["model_dir_mb"] for _, cl in pts], "{:.0f}")]
+    for ax, (title, vals, fmt) in zip(axes.flat, panels):
+        ax.bar(names, vals, color=shades[:len(vals)], width=0.65)
+        for i, v in enumerate(vals):
+            ax.text(i, v, fmt.format(v), ha="center", va="bottom", fontsize=11)
+        ax.set_title(title, loc="left", fontsize=12)
+        ax.set_ylim(0, max(vals) * 1.15)
+        ax.grid(axis="x", visible=False)
+        ax.tick_params(axis="x", labelsize=10)
+    fig.suptitle("R3: int8 vs float16 on one Cloud Run L4 (lower is better in every panel)", x=0.02, ha="left", fontweight="bold")
     lines += ["", f"![R3]({rel}/{_save(fig, charts_dir, 'r3_accuracy_latency.png')})", ""]
     return lines, findings or ["R3: see accuracy-latency table in REPORT.md."]
 
@@ -534,19 +602,32 @@ def p1_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                 "Caveats: cost is price divided by throughput for a fully busy single instance (no idle time, cold start or egress); "
                 "20 to 400 requests per level, one run; GKE L4 was not measured, so there is no GKE comparison; "
                 "one region only (asia-southeast1), client in the same region, so no cross-region network time is included.")
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    slo = next((c["slo"]["latency_p95_ms"] for c in results if c.get("kind") == "canary_drill" and c.get("slo")), None)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.8))
     for r in lts:
         pts = sorted(r["points"], key=lambda p: p["concurrency"])
-        axes[0].plot([p["concurrency"] for p in pts], [p["p95_ms"] for p in pts], "o-", label=f"{r['platform']} p95")
-        axes[1].plot([p["concurrency"] for p in pts], [p["audio_x_realtime"] for p in pts], "o-", label=r["platform"])
-    axes[0].set_xscale("log")
-    axes[0].set_xlabel("concurrent streams")
-    axes[0].set_ylabel("p95 latency (ms)")
-    axes[1].set_xscale("log")
-    axes[1].set_xlabel("concurrent streams")
-    axes[1].set_ylabel("audio seconds per wall second")
-    axes[0].legend()
-    axes[1].legend()
+        cs_ = [p["concurrency"] for p in pts]
+        axes[0].plot(cs_, [p["p95_ms"] for p in pts], "o-", color=BLUE_DARK, lw=2.5, ms=7)
+        axes[1].plot(cs_, [p["audio_x_realtime"] for p in pts], "o-", color=BLUE_DARK, lw=2.5, ms=7)
+        for p in pts:
+            if p.get("errors"):
+                axes[0].annotate(f"{p['errors']}/{p['requests']} failed", (p["concurrency"], p["p95_ms"]), textcoords="offset points",
+                                 xytext=(-8, 5) if p["concurrency"] < 100 else (0, -26), ha="right" if p["concurrency"] < 100 else "center",
+                                 fontsize=10.5, color=SLO_RED)
+    if slo:
+        axes[0].axhline(slo, color=SLO_RED, ls="--", lw=1.8)
+        axes[0].text(1.05, slo + 500, f"p95 SLO {slo:.0f} ms", color=SLO_RED, fontsize=11)
+    axes[0].set_ylabel("p95 latency (ms), lower is better")
+    axes[0].set_title("p95 latency vs concurrency", loc="left")
+    axes[1].set_ylabel("throughput (x real time), higher is better")
+    axes[1].set_title("Throughput vs concurrency", loc="left")
+    axes[1].set_ylim(0, None)
+    for ax in axes:
+        ax.set_xscale("log")
+        ax.set_xticks(cs_, [str(c) for c in cs_])
+        ax.minorticks_off()
+        ax.set_xlabel("concurrent requests (log scale)")
+    fig.suptitle("P1: one L4 on Cloud Run, Whisper-small LoRA int8_float16", x=0.02, ha="left", fontweight="bold")
     lines += ["", f"![P1]({rel}/{_save(fig, charts_dir, 'p1_loadtest.png')})", ""]
     return lines, findings
 
@@ -608,15 +689,36 @@ def p2_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
                 "approach to the 3 s SLO. The earlier 8-worker control was lost (its result file was written to the job's ephemeral "
                 "disk); the drill now uploads after every window.")
     findings.append(cav)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=True)
-    for ax, load in zip(axes, sorted({c.get("load", {}).get("concurrency", 0) for c in cs})):
-        for scen, rows in [fr for fr, c in zip(fig_rows, cs) if c.get("load", {}).get("concurrency", 0) == load]:
-            ax.step(range(len(rows)), [r["weight"] for r in rows], where="post", label=f"{scen}: canary weight %")
-            ax.plot(range(len(rows)), [100 * r["ratio"] for r in rows], ".-", label=f"{scen}: error ratio %")
-        ax.set_xlabel("observation window")
-        ax.set_title(f"P2: rollout timeline, {load} client workers")
-        ax.legend(fontsize=6)
-    lines += [f"![P2]({rel}/{_save(fig, charts_dir, 'p2_canary_timeline.png')})", ""]
+    slo = next((c["slo"]["latency_p95_ms"] for c in cs if c.get("slo")), None)
+    pairs = list(zip(cs, fig_rows))
+    loads = sorted({c.get("load", {}).get("concurrency", 0) for c in cs})
+    for load in loads:
+        grp = [(c, fr) for c, fr in pairs if c.get("load", {}).get("concurrency", 0) == load]
+        fig, axes = plt.subplots(1, 3, figsize=(14, 4.6))
+        for c, (scen, rows) in sorted(grp, key=lambda g: "healthy" not in g[1][0]):
+            healthy = "healthy" in scen
+            col, lab = (BLUE_DARK, "healthy canary") if healthy else (SLO_RED, "fault-injected canary (30% HTTP 500)")
+            xs = list(range(1, len(rows) + 1))
+            axes[0].plot(xs, [r["weight"] for r in rows], "o-" if healthy else "X-", drawstyle="steps-mid", color=col, lw=2.5, ms=7 if healthy else 12, label=lab, zorder=2 if healthy else 5)
+            axes[1].plot(xs, [100 * r["ratio"] for r in rows], "o-", color=col, lw=2.5, ms=7)
+            axes[2].plot(xs, [r["p95"] for r in rows], "o-", color=col, lw=2.5, ms=7)
+            end = "promoted" if c["outcome"] == "promoted" else "rolled back"
+            axes[0].annotate(end, (xs[-1], rows[-1]["weight"]), textcoords="offset points", xytext=(0, 10) if healthy else (10, 10),
+                             ha="right" if healthy else "left", color=col, fontsize=11, fontweight="bold")
+        if slo:
+            axes[2].axhline(slo, color=GREY_DARK, ls="--", lw=1.8)
+            axes[2].text(3.0, slo + 60, f"p95 SLO {slo:.0f} ms", color=GREY_DARK, fontsize=11)
+        axes[0].set_title("Canary traffic share (%)", loc="left")
+        axes[1].set_title("Canary error ratio (%)", loc="left")
+        axes[2].set_title("Canary p95 latency (ms)", loc="left")
+        axes[2].set_ylim(0, max([(slo or 0) * 1.12] + [r["p95"] * 1.1 for _, (_, rows) in grp for r in rows]))
+        for ax in axes:
+            ax.set_xlabel("observation window (240 s each)" if load == 4 else "observation window")
+            ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, -0.07))
+        fig.suptitle(f"P2: canary rollout, {load} client workers (rollback on error-budget burn or p95 above SLO)", x=0.02, ha="left", fontweight="bold")
+        name = "p2_canary_timeline.png" if load == loads[0] else f"p2_canary_timeline_{load}w.png"
+        lines += [f"![P2, {load} client workers]({rel}/{_save(fig, charts_dir, name)})", ""]
     return lines, findings
 
 
