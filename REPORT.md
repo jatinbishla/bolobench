@@ -227,7 +227,7 @@ The canary in the fault-injection scenario is **not a worse model**: it is the s
 
 ## R4. Does diverse speech plus telephony and noise augmentation close the held-out gap?
 
-Whisper-small + LoRA on a 22 h mixture (MUCS 10 h as in h10, IndicVoices, Kathbath, FLEURS) with on-the-fly telephony and noise augmentation; plan and criteria fixed in `docs/R4_PLAN.md` before the run. The telephony conditions are inside the augmentation family on purpose, so `tel_*` results are in-family, not proof of robustness to an unseen codec.
+Whisper-small + LoRA on a 22 h mixture (MUCS 10 h as in h10, IndicVoices, Kathbath, FLEURS) with on-the-fly telephony and noise augmentation; plan and criteria fixed in `docs/R4_PLAN.md` before the run. The telephony conditions are inside the augmentation family on purpose, so `tel_*` results are in-family, not proof of robustness to an unseen codec. The R4 adapter and its int8 export are published at https://huggingface.co/jatinbishla/whisper-small-hinglish-lora.
 
 ### MUCS R1 test subset (500 utterances)
 

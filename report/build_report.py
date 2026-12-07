@@ -402,7 +402,7 @@ def r4_section(results: list[dict], charts_dir: Path, rel: str) -> tuple[list[st
     headline: dict = {}
     lines += ["Whisper-small + LoRA on a 22 h mixture (MUCS 10 h as in h10, IndicVoices, Kathbath, FLEURS) with on-the-fly telephony "
               "and noise augmentation; plan and criteria fixed in `docs/R4_PLAN.md` before the run. The telephony conditions are inside "
-              "the augmentation family on purpose, so `tel_*` results are in-family, not proof of robustness to an unseen codec.", ""]
+              "the augmentation family on purpose, so `tel_*` results are in-family, not proof of robustness to an unseen codec. The R4 adapter and its int8 export are published at https://huggingface.co/jatinbishla/whisper-small-hinglish-lora.", ""]
     # MUCS R1 test subset
     r4t = {(r["runner"], r["condition"]): r for r in test_rows}
     h10t = {(r["runner"], r["condition"]): r for r in _r2_test_rows(results) if r["runner"] == H10_T}

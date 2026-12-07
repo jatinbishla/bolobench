@@ -5,6 +5,7 @@ Benchmark and fine-tuning study for Hinglish (code-mixed Hindi and English) spee
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 [![CI](https://github.com/jatinbishla/bolobench/actions/workflows/ci.yml/badge.svg)](https://github.com/jatinbishla/bolobench/actions/workflows/ci.yml)
+[![Model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-whisper--small--hinglish--lora-yellow.svg)](https://huggingface.co/jatinbishla/whisper-small-hinglish-lora)
 
 ![Clean-audio MER on the MUCS test subset and on the held-out set, R4 and h10 against zero-shot Whisper-small, Gemini and Chirp](report/charts/at_a_glance.png)
 
@@ -62,19 +63,19 @@ When comparing with these numbers, match the normalisation, the metric and the p
 
 ### Run the model
 
-The int8 CTranslate2 model is not published yet. The placeholder below is where it will live.
-
-> **Coming soon:** `<hf-user>/whisper-small-hinglish-lora` on Hugging Face. Until then, build it yourself with `train/` and the export step in the reproduce section.
+The R4 adapter and an int8 CTranslate2 export of the merged model are published at [jatinbishla/whisper-small-hinglish-lora](https://huggingface.co/jatinbishla/whisper-small-hinglish-lora) on Hugging Face (model card with the full results, licence and limits).
 
 ```python
+from huggingface_hub import snapshot_download
 from faster_whisper import WhisperModel
 
-model = WhisperModel("<hf-user>/whisper-small-hinglish-lora", device="cpu", compute_type="int8")
-segments, _ = model.transcribe("audio.wav", language="hi", task="transcribe", beam_size=5)
+path = snapshot_download("jatinbishla/whisper-small-hinglish-lora", allow_patterns=["ct2-int8/*"])
+model = WhisperModel(f"{path}/ct2-int8", device="cpu", compute_type="int8")
+segments, _ = model.transcribe("audio.wav", language="hi", task="transcribe", beam_size=1, temperature=0.0)
 print(" ".join(s.text.strip() for s in segments))
 ```
 
-Note that `transcribe` returns a lazy generator; the text is produced as you iterate. The service in [serve/app.py](serve/app.py) uses the same call.
+The PEFT adapter (`openai/whisper-small` plus LoRA) is at the repo root of the same model page; see its card for the transformers snippet. Note that `transcribe` returns a lazy generator; the text is produced as you iterate. The service in [serve/app.py](serve/app.py) uses the same call.
 
 ### Reproduce the benchmark tables
 
@@ -209,7 +210,7 @@ docs/          metrics, plans, serving plan, spend log, references, README resea
 ## Licence and data
 
 - Code: Apache-2.0 ([LICENSE](LICENSE)).
-- MUCS 2021 Hindi-English (OpenSLR SLR104) is CC BY-SA 4.0. The LoRA adapters are trained on it, so they are treated as derived material and carry the same share-alike terms; whether model weights count as adapted material is legally unsettled, so this is the cautious reading.
+- MUCS 2021 Hindi-English (OpenSLR SLR104) is CC BY-SA 4.0. The LoRA adapters are trained on it, so they are treated as derived material and carry the same share-alike terms (the published model, https://huggingface.co/jatinbishla/whisper-small-hinglish-lora, is CC BY-SA 4.0); whether model weights count as adapted material is legally unsettled, so this is the cautious reading.
 - IndicVoices, Kathbath and FLEURS (used in the R4 mixture) are CC BY 4.0. DEMAND noise (used for augmentation) is CC BY 4.0.
 - Attribution and per-dataset notes: [data/DATASETS.md](data/DATASETS.md).
 
@@ -222,6 +223,8 @@ About $17 in total.
 - Training and the R2/R4 experiments ran on free Colab.
 
 ## Citation
+
+The model is on Hugging Face: https://huggingface.co/jatinbishla/whisper-small-hinglish-lora.
 
 ```bibtex
 @misc{bishla2026bolobench,

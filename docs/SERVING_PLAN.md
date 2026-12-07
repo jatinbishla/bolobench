@@ -1,5 +1,7 @@
 # Serving plan: R3 (int8 vs fp16), P1 (load test), P2 (canary rollback)
 
+The R4 adapter and its CTranslate2 int8 export are on Hugging Face: https://huggingface.co/jatinbishla/whisper-small-hinglish-lora.
+
 Written 2026-12-06. Planning only: nothing in this document has been run, no cloud resource was created. Read-only
 `gcloud` calls were used for quota and billing facts; prices come from the Cloud Billing Catalog API (the machine-readable
 source behind the pricing pages, queried with the project's own credentials, USD). Prices are inputs: re-check before

@@ -3,7 +3,7 @@
 Status: designed and unit-tested, **not run**. No cloud spend, nothing was run on a GPU, no dataset was downloaded when this was
 written. Licences below were read on 2026-12-06. Code: `train/r4_aug.py` (augmentation), `train/r4_data.py` (mixture and leakage
 guards), `train/r4.py` (the Colab job), `train/make_r4_cell.py` (generator of `build/colab_r4_cell.py`, `make r4-cell`),
-`tests/test_r4.py`.
+`tests/test_r4.py`. The resulting R4 adapter is published at https://huggingface.co/jatinbishla/whisper-small-hinglish-lora.
 
 ## 1. Question and starting point
 
